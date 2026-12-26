@@ -8,12 +8,21 @@ on:
         required: true
         default: "200"
         type: string
+      suite:
+        description: "Which jobs to run"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - empirical_only
 
 permissions:
   contents: read
 
 jobs:
   main_grid:
+    if: ${{ inputs.suite == 'all' }}
     name: Main Grid (${{ matrix.scenario }})
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -46,6 +55,7 @@ jobs:
           if-no-files-found: error
 
   p_extension:
+    if: ${{ inputs.suite == 'all' }}
     name: P-Extension (${{ matrix.scenario }})
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -78,6 +88,7 @@ jobs:
           if-no-files-found: error
 
   mixed_benchmark:
+    if: ${{ inputs.suite == 'all' }}
     name: Mixed Benchmark (${{ matrix.scenario }})
     runs-on: ubuntu-latest
     timeout-minutes: 180
@@ -121,7 +132,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends r-base r-cran-lme4 r-cran-ggplot2
-          Rscript -e "install.packages(c('NHANES', 'lars'), repos = 'https://cloud.r-project.org')"
+          sudo Rscript -e "install.packages(c('NHANES', 'lars'), repos = 'https://cloud.r-project.org')"
 
       - name: Import datasets and run Plan 1 empirical analysis
         run: |
@@ -137,6 +148,7 @@ jobs:
           if-no-files-found: error
 
   merge_and_summarize:
+    if: ${{ inputs.suite == 'all' }}
     name: Merge Results & Generate Figures
     needs: [main_grid, p_extension, mixed_benchmark]
     runs-on: ubuntu-latest
