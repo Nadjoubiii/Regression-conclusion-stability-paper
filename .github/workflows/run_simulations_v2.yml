@@ -1,0 +1,170 @@
+name: Plan 1 Parallel Monte Carlo Simulations
+
+on:
+  workflow_dispatch:
+    inputs:
+      reps:
+        description: "Monte Carlo replications per cell"
+        required: true
+        default: "200"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  main_grid:
+    name: Main Grid (${{ matrix.scenario }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [S1, S2, S3, S4, S5]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install R
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends r-base
+
+      - name: Run main grid for ${{ matrix.scenario }}
+        run: |
+          Rscript scripts/run_main_grid_v2.R \
+            --scenario "${{ matrix.scenario }}" \
+            --reps "${{ inputs.reps }}" \
+            --cores 4 \
+            --out-dir results/v2
+
+      - name: Upload ${{ matrix.scenario }} main grid CSV
+        uses: actions/upload-artifact@v4
+        with:
+          name: main-grid-${{ matrix.scenario }}
+          path: results/v2/main_grid_*_mc*.csv
+          if-no-files-found: error
+
+  p_extension:
+    name: P-Extension (${{ matrix.scenario }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [S1, S2, S3, S4, S5]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install R
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends r-base
+
+      - name: Run p-extension for ${{ matrix.scenario }}
+        run: |
+          Rscript scripts/run_p_extension_v2.R \
+            --scenario "${{ matrix.scenario }}" \
+            --reps "${{ inputs.reps }}" \
+            --cores 4 \
+            --out-dir results/v2
+
+      - name: Upload ${{ matrix.scenario }} p-extension CSV
+        uses: actions/upload-artifact@v4
+        with:
+          name: p-extension-${{ matrix.scenario }}
+          path: results/v2/p_extension_*_mc*.csv
+          if-no-files-found: error
+
+  mixed_benchmark:
+    name: Mixed Benchmark (${{ matrix.scenario }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [S1, S2, S3, S4, S5]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install R and prebuilt lme4
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends r-base r-cran-lme4
+
+      - name: Run mixed-model benchmark for ${{ matrix.scenario }}
+        run: |
+          Rscript scripts/run_mixed_benchmark_v2.R \
+            --scenario "${{ matrix.scenario }}" \
+            --reps "${{ inputs.reps }}" \
+            --cores 4 \
+            --out-dir results/v2
+
+      - name: Upload ${{ matrix.scenario }} mixed benchmark CSV
+        uses: actions/upload-artifact@v4
+        with:
+          name: mixed-benchmark-${{ matrix.scenario }}
+          path: results/v2/mixed_benchmark_*_mc*.csv
+          if-no-files-found: error
+
+  empirical_analysis:
+    name: Empirical Analysis (NHANES + Diabetes with lme4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install R, lme4, ggplot2, NHANES, and lars
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends r-base r-cran-lme4 r-cran-ggplot2
+          Rscript -e "install.packages(c('NHANES', 'lars'), repos = 'https://cloud.r-project.org')"
+
+      - name: Import datasets and run Plan 1 empirical analysis
+        run: |
+          Rscript scripts/nhanes/import_nhanes.R
+          Rscript scripts/diabetes/import_diabetes.R
+          Rscript scripts/nhanes/analyze_plan1_empirical.R
+
+      - name: Upload empirical outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: plan1-empirical-results
+          path: results/v2_empirical/
+          if-no-files-found: error
+
+  merge_and_summarize:
+    name: Merge Results & Generate Figures
+    needs: [main_grid, p_extension, mixed_benchmark]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install R and ggplot2
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends r-base r-cran-ggplot2
+
+      - name: Download all sharded artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: results/v2
+          merge-multiple: true
+
+      - name: Merge CSVs, compute tables, and render figures
+        run: |
+          Rscript scripts/merge_v2_results.R \
+            --reps "${{ inputs.reps }}" \
+            --dir results/v2
+
+      - name: Upload combined Plan 1 results bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: plan1-results-mc${{ inputs.reps }}
+          path: results/v2/
+          if-no-files-found: error
