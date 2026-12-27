@@ -1,0 +1,7 @@
+"model","mean_cv_rmse"
+"M1 Pooled (no age)",6.13143559834241
+"M2a + AgeDecade FE",6.09423638871317
+"M2b + Age spline (df=4)",6.07977525657297
+"M3 + BPSysAve x AgeDecade",6.02777936920612
+"M4 Separate subgroup OLS",6.02640228369867
+"M5 Random-slopes mixed",6.02319849279532

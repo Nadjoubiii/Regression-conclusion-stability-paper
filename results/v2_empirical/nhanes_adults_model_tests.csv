@@ -1,0 +1,4 @@
+"comparison","df_num","f_stat","p_value"
+"M2a (AgeDecade FE) vs M3_bpsys (+ BPSysAve x AgeDecade)",5,23.0571657992063,5.32598410624147e-23
+"M2a (AgeDecade FE) vs M3_full (All slopes x AgeDecade)",25,7.06274259702668,2.46493877679491e-24
+"M2b (Age spline df=4) vs + BPSysAve x AgeDecade",5,5.01139359108417,0.000138731373359444

@@ -1,154 +1,126 @@
 \section{Simulation Study}\label{sec:simulation}
 
-The simulation examines how the diagnostics behave when subgroup differences arise from known mechanisms. It holds the basic linear model fixed and varies group count, total sample size, group-size allocation, predictor means, and slopes. The design is intentionally low-dimensional so that changes in the diagnostics can be traced to the data-generating mechanism.
+We conduct a unified 500-replication Monte Carlo study to calibrate the diagnostics under known data-generating mechanisms, compare five modeling strategies on held-out prediction, characterize where interaction $F$-tests disagree with practical stability, and establish finite-sample rules of thumb.
 
-\subsection{Simulation Design}
+\subsection{Design}
 
-\subsubsection{Data-generating process}
-
-For each simulated dataset, we generate $p=2$ predictors $(x_1, x_2)$ from a bivariate normal distribution with means $(\mu_1, \mu_2)$ and covariance matrix $\Sigma = \begin{pmatrix} 1 & \rho \\ \rho & 1 \end{pmatrix}$. The response $y$ follows a linear model
-\[
-y = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \varepsilon, \quad \varepsilon \sim \mathcal{N}(0, \sigma_y^2).
-\]
-The baseline coefficients are $\beta = (1,\,0.8,\,-0.5)$, the predictor correlation is set to $\rho = 0.2$ (near-independence), and the noise standard deviation is $\sigma_y = 1$.
-
-\subsubsection{Four heterogeneity scenarios}
-
-The four scenarios separate distinct sources of subgroup disagreement.
-
-\textbf{Scenario 1 (no heterogeneity).} All $G$ groups share the same predictor distribution and coefficients. Any observed coefficient differences arise purely from finite-sample variation and mechanical differences in the design matrix $(X_g^\top X_g)$ across groups.
-
-\textbf{Scenario 2 (covariate shift only).} The group-specific predictor means $\mu^{(g)}$ are shifted by up to $0.5$ standard deviations, but the coefficients $\beta^{(g)}$ remain identical across groups. This isolates the effect of covariate distribution differences on stability metrics.
-
-\textbf{Scenario 3 (coefficient heterogeneity only).} The group-specific coefficients are shifted linearly across groups while predictor distributions are held constant. For $x_1$, the shift ranges from $-0.4$ to $0.4$ across groups; for $x_2$, it ranges from $0.2$ to $-0.2$. Given the baseline slopes, these shifts change coefficient magnitudes but retain their population signs. Sign reversals in this design can therefore arise from finite-sample estimation rather than being imposed by construction.
-
-\textbf{Scenario 4 (combined heterogeneity).} Both predictor means and coefficients vary across groups, combining the shifts from Scenarios 2 and 3. This represents the most realistic case where groups differ in both their covariate distributions and their regression relationships.
-
-\subsubsection{Imbalance patterns}
-
-Group sizes are allocated according to four imbalance patterns.
-
-\textbf{Balanced:} all groups receive equal sample sizes.
-
-\textbf{Mild:} group sizes follow a shallow linear weight sequence from 1.2 to 0.8.
-
-\textbf{Strong:} group sizes follow a steep linear weight sequence from $G$ down to 1, producing one large group and one very small group.
-
-\textbf{Dirichlet-random:} group proportions are drawn from a flat $\text{Dirichlet}(1,\dots,1)$ distribution, equivalent to normalizing $G$ independent $\text{Exponential}(1)$ draws by their sum. This pattern samples a wide range of allocations, from near balance to strong concentration, without imposing a fixed ordering of group sizes.
-
-A minimum floor of 5 observations per group is enforced to avoid degenerate subgroup fits; the floor is lowered dynamically to $\lfloor n/G \rfloor$ when $G \times 5$ exceeds the total sample size.
-
-\subsubsection{Settings grid}
-
-The simulation grid varies four factors:
-\begin{itemize}
-  \item Number of groups: $G \in \{2, 3, 5, 15, 40\}$.
-  \item Total sample size: $n \in \{100, 300, 1200, 3000, 6000, 30000, 200000\}$.
-  \item Imbalance pattern: $\{\text{balanced},\text{mild},\text{strong},\text{Dirichlet-random}\}$.
-  \item Scenario type: $\{\text{S1},\text{S2},\text{S3},\text{S4}\}$.
+Predictors $X \in \mathbb{R}^p$ are drawn from $\mathcal{N}(\mu_g, \Sigma)$ where $\Sigma_{jj} = 1$ and $\Sigma_{jk} = \rho$ for $j \neq k$. The baseline linear model is $Y = \beta_0 + X^\top \beta + \varepsilon$ with $\varepsilon \sim \mathcal{N}(0, 1)$, $\beta = (1.0, 0.8, -0.5)$ for $p = 2$, and additional slopes alternating $(0.4, -0.3)$ for $p > 2$. Five primary mechanisms isolate distinct sources of subgroup disagreement:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{S1 (No heterogeneity):} Identical predictor means ($\mu_g = 0$) and slopes across all $G$ groups.
+  \item \textbf{S2 (Covariate shift only):} Predictor means shift linearly across groups in $[-0.5, 0.5]$ while slopes remain identical.
+  \item \textbf{S3 (Slope heterogeneity only):} Common predictor means ($\mu_g = 0$), while slopes shift linearly across groups by $[-0.4, 0.4]$ on $x_1$ and $[0.2, -0.2]$ on $x_2$ (holding structural heterogeneity fixed on two predictors as $p$ increases). Population signs remain constant, so sign reversals reflect finite-sample variability.
+  \item \textbf{S4 (Combined heterogeneity):} Combines the mean shifts of S2 with the slope shifts of S3.
+  \item \textbf{S5 (Nonlinear misspecification + covariate shift):} Identical true conditional mean $Y = \beta_0 + X^\top \beta + 0.45(X_1^2 - 1) + \varepsilon$ across all groups combined with S2's mean shifts $\mu_g \in [-0.5, 0.5]$. Although no structural slope varies by group, shifting $X_1$ changes the group-specific linear projection slope by $2(0.45)\mu_{g,1} \in [-0.45, 0.45]$ \citep{berk2019}.
 \end{itemize}
-Each scenario contains $5 \times 7 \times 4 = 140$ settings, for 560 settings in total. Settings with fewer than three observations in at least one subgroup are excluded from aggregate summaries. This leaves 136 directly comparable settings per scenario.
 
-Each setting is replicated 200 times. Within each replicate, all four regression specifications (pooled, intercept-shifted, interaction, and separate group models; Section~\ref{sec:methods}) are fitted, and the five stability metrics are averaged across predictors (SSR, $D_j^\star$, $\widetilde{D}_j$) or across groups (the pooled-versus-subgroup prediction gap and CSS). The replicate-level means are then summarized by their mean, standard deviation, and a 95\% confidence interval.
+Four design grids are evaluated with 500 Monte Carlo replications per cell and independent test sets ($n_{\mathrm{test},g} = 250$ per group) for strictly out-of-sample RMSE and TPG:
+\begin{enumerate}[leftmargin=*, itemsep=2pt]
+  \item \textbf{Main grid ($p=2, \rho=0.2$):} $G \in \{2,3,5,15,40\}$, $N \in \{100,300,1200,3000,6000,30000,200000\}$, four group-size patterns (balanced, mild linear $1.2$:$0.8$, strong linear $G$:$1$, and flat Dirichlet-random), across S1--S5 ($700$ cells; $136$ non-degenerate settings with $\min n_g \ge p+2$ retained per scenario).
+  \item \textbf{Higher-dimension and collinearity extension:} $p \in \{2,5,10\}$, $\rho \in \{0.2,0.7\}$, $G \in \{3,15\}$, $N \in \{300,3000,30000\}$, balanced and random patterns, across S1--S5 ($360$ cells).
+  \item \textbf{Five-strategy mixed-model benchmark:} Compares M1, M2, M4, $F$-pre-testing, and M5 (\texttt{lme4::lmer}) across S1--S5 for $p = 2$ ($G \in \{3,15,40\}$, $N \in \{300,3000,30000\}$) and $p = 5$ ($G \in \{3,15\}$, $N \in \{300,3000\}$, uncorrelated random slopes), balanced and random ($130$ cells).
+  \item \textbf{Stress tests (S6 and S7):} Scenario~S6 reduces S3's slope shifts tenfold ($\pm 0.04$ on $x_1$, $\pm 0.02$ on $x_2$) across $N \in \{300,3000,30000,200000\}$ to probe large-$n$ $F$-test over-rejection; Scenario~S7 keeps common slopes under 4-fold heteroscedasticity ($\sigma_g$ ranging from $2.0$ in the smallest group to $0.5$ in the largest) to compare classical $F$-tests and homoscedastic $Z$-drift against HC3 $Z$-drift.
+\end{enumerate}
 
-\subsection{Results}\label{sec:results}
+\subsection{Main Five-Scenario Separation}
 
-Scenario~1 provides the finite-sample baseline. With identical population slopes and predictor distributions, differences between subgroup estimates arise from random sampling and from realized differences in the subgroup information matrices $(X_g^\top X_g)$.
+Table~\ref{tab:scenario-summary} and Figure~\ref{fig:diag-map} summarize the main 500-replication grid. Exact-SE $Z$-drift cleanly resolves the scaling pathology of naive standardization: in Scenarios~S1 and S2, median $Z$-drift holds steady at $1.514$ and $1.516$ across all retained settings and remains invariant to both total sample size ($1.511$ at $N=300$ versus $1.521$ at $N=200{,}000$) and imbalance pattern (medians $1.49$--$1.52$ across balanced, mild, strong, and random designs; Supplementary Figure~S1). Pure covariate shift under a correctly specified linear model (S2) raises median $\mathrm{CSS}$ nearly ninefold ($0.506$ versus $0.059$) while leaving $Z$-drift, practical drift, $F$-test size ($0.050$), and out-of-sample TPG ($-0.0041$) unchanged from S1.
 
-Table~\ref{tab:scenario-summary} gives the main 200-replication comparison. The summaries use the 136 settings per scenario with minimum subgroup size at least three. Medians are used because a small number of boundary settings can produce very large coefficient-drift values.
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Median diagnostics and $F$-test rejection rates across the 136 retained settings per scenario ($p = 2, \rho = 0.2$, 500 replications per cell).}
+\label{tab:scenario-summary}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Scenario & $Z$-drift & Prac. drift & CSS & OOS TPG & $\Pr(\mathrm{SSR}<1)$ & $F$-rej. & Diag-only dis. \\
+\midrule
+S1: No heterogeneity        & 1.51 & 0.068 & 0.059 & $-0.0040$ & 0.137 & 0.051 & 0.154 \\
+S2: Covariate shift only    & 1.52 & 0.071 & 0.506 & $-0.0041$ & 0.135 & 0.050 & 0.154 \\
+S3: Slope het. only         & 7.53 & 0.308 & 0.058 & $+0.0386$ & 0.140 & 0.899 & 0.064 \\
+S4: Combined heterogeneity  & 7.43 & 0.328 & 0.502 & $+0.0392$ & 0.140 & 0.900 & 0.064 \\
+S5: Nonlinear + cov. shift  & 5.48 & 0.243 & 0.504 & $+0.0389$ & 0.178 & 0.925 & 0.042 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.99\textwidth]{../results/v2/figures/fig1_diagnostic_map_and_scale.png}
+  \caption{(A)~2$\times$2 diagnostic separation of the 680 retained main-grid settings across Scenarios~S1--S5. (B)~Scale-free practical drift across sample size ($G = 5$, balanced): S1 decays toward zero, S3 and S5 converge to their structural/projection shifts, and S6 (tiny slope shift) stays well below $0.10$ SD even at $N = 200{,}000$.}
+  \label{fig:diag-map}
+\end{figure}
+
+In contrast, structural slope heterogeneity (S3 and S4) lifts median $Z$-drift nearly fivefold ($7.53$ and $7.43$), raises practical drift above $0.30$ SD, and turns out-of-sample TPG sharply positive ($+0.039$). Scenario~S5 confirms that nonlinear misspecification paired with covariate shift mimics combined heterogeneity almost identically: despite zero structural slope change across groups, median $Z$-drift reaches $5.48$, practical drift reaches $0.243$ SD, out-of-sample TPG reaches $+0.0389$, and S5 exhibits the highest sign-reversal rate ($0.178$) of all five scenarios. Figure~\ref{fig:diag-map}A shows how the 2$\times$2 map cleanly isolates S1 (Q1), S2 (Q2), S3 (Q3), and S4/S5 (Q4).
+
+\subsection{Out-of-Sample Prediction and Five-Strategy Comparison}
+
+Evaluating prediction out of sample reverses the naive in-sample intuition that separate fits always improve RMSE. In Figure~\ref{fig:oos-strategies}A, median out-of-sample TPG is strictly \emph{negative} under S1 and S2 across small and moderate sample sizes ($-0.072$ at $N=100$, $-0.028$ at $N=300$) and even turns negative under S3--S5 at $N=100$ ($-0.028$ to $-0.055$) because estimating $G(p+1)$ parameters from tiny subgroups overfits badly.
+
+Table~\ref{tab:strategy-rmse} and Figure~\ref{fig:oos-strategies}B compare all five modeling strategies across S1--S5. Two lessons stand out for statistical practice. First, random-slopes partial pooling (M5) achieves the best or near-best out-of-sample RMSE in \emph{every} scenario and dimension: under common slopes (S1 and S2), M5 matches pooled OLS within $0.003$--$0.004$ RMSE while separate OLS suffers $+0.070$ ($p=2$) to $+0.117$ ($p=5$) excess RMSE; under true heterogeneity (S3--S5), M5 strictly beats pooled OLS, group FE, separate subgroup OLS, and $F$-pre-testing alike (for example, S3 at $p=2$: M5 $= 1.011$ versus Pooled $1.040$, Pre-Test $1.048$, and Separate $1.071$). Moreover, \texttt{lme4}'s estimated random-slope SD on $x_1$ accurately recovers the true subgroup slope spread (mean $0.295$ in S3 and $0.294$ in S4 versus the true cross-grid average SD of $0.298$, and $0.041$ in S1). Second, binary $F$-pre-testing is systematically dominated by partial pooling and frequently underperforms even simple pooled OLS at $N=300$ because rejecting the $F$-test switches abruptly to high-variance subgroup fits.
 
 \begin{table}[htbp]
 \centering
 \small
-\setlength{\tabcolsep}{4pt}
-\caption{Median diagnostic values across retained settings in the 200-replication simulation study.}
-\label{tab:scenario-summary}
+\setlength{\tabcolsep}{4.5pt}
+\caption{Mean out-of-sample RMSE across five modeling strategies and \texttt{lme4} random-slope SD recovery on $x_1$ (500 replications per cell).}
+\label{tab:strategy-rmse}
+\begin{tabular}{lcrrrrrr}
+\toprule
+Scenario & $p$ & Pooled (M1) & Group FE (M2) & Separate (M4) & $F$-Pre-Test & Mixed (M5) & $\widehat{\mathrm{SD}}(u_{1g})$ \\
+\midrule
+S1: No het.     & 2 & \textbf{1.001} & 1.015 & 1.071 & 1.019 & 1.004 & 0.041 \\
+S1: No het.     & 5 & \textbf{1.004} & 1.015 & 1.121 & 1.022 & 1.008 & n/a \\
+S2: Cov. shift  & 2 & \textbf{1.001} & 1.015 & 1.070 & 1.019 & 1.004 & 0.039 \\
+S2: Cov. shift  & 5 & \textbf{1.005} & 1.015 & 1.120 & 1.022 & 1.008 & n/a \\
+S3: Slope het.  & 2 & 1.040 & 1.055 & 1.071 & 1.048 & \textbf{1.011} & 0.295 \\
+S3: Slope het.  & 5 & 1.050 & 1.062 & 1.123 & 1.070 & \textbf{1.020} & n/a \\
+S4: Combined    & 2 & 1.041 & 1.055 & 1.071 & 1.048 & \textbf{1.011} & 0.294 \\
+S4: Combined    & 5 & 1.052 & 1.062 & 1.123 & 1.071 & \textbf{1.020} & n/a \\
+S5: Nonlinear   & 2 & 1.227 & 1.244 & 1.274 & 1.262 & \textbf{1.204} & 0.360 \\
+S5: Nonlinear   & 5 & 1.241 & 1.252 & 1.333 & 1.289 & \textbf{1.211} & n/a \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.96\textwidth]{../results/v2/figures/fig2_oos_tpg_and_strategies.png}
+  \caption{(A)~Median out-of-sample TPG by total sample size $N$: negative values indicate subgroup overfitting. (B)~Mean out-of-sample RMSE across five modeling strategies ($p=2$, averaged over $G \in \{3,15,40\}$ and balanced/random allocation).}
+  \label{fig:oos-strategies}
+\end{figure}
+
+\subsection{Practitioner Rules of Thumb, Disagreement Regimes, and Extensions}
+
+\paragraph{Minimum subgroup size rules of thumb.}
+Grouping the 136 retained common-slope S1 settings by smallest subgroup size $\min n_g$ yields actionable sample-size guidance (Table~\ref{tab:rules-of-thumb}). When $\min n_g \le 10$, separate OLS suffers a 66.6\% chance of spurious sign disagreement, a median practical drift of $0.95$ SD, and a heavy out-of-sample penalty ($\mathrm{TPG}^{\mathrm{oos}} = -0.145$). Raising $\min n_g$ to 26--50 cuts spurious sign-flip risk to $3.0\%$, and $\min n_g > 50$ virtually eliminates it ($0.05\%$ for 51--100; $0\%$ above 100). For applied audits with moderate signal-to-noise ratios, we recommend flagging any stratum with $n_g < 50$ as unreliable for standalone subgroup OLS interpretation.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{6pt}
+\caption{Practitioner rules of thumb under common slopes (Scenario~S1, 136 retained settings binned by smallest subgroup size $\min n_g$).}
+\label{tab:rules-of-thumb}
 \begin{tabular}{lrrrrr}
 \toprule
-Scenario & Drift & Context drift & Prediction gap & CSS & Shrinkage \\
+$\min n_g$ bin & Settings & Med. $Z$-drift & Med. prac. drift & $\Pr(\mathrm{SSR}<1)$ & Med. OOS TPG \\
 \midrule
-No heterogeneity & 3.64 & 3.11 & 0.0043 & 0.057 & 5.4\% \\
-Covariate shift only & 3.78 & 2.47 & 0.0044 & 0.502 & 33.2\% \\
-Coefficient heterogeneity only & 24.64 & 21.74 & 0.0636 & 0.059 & 5.5\% \\
-Combined heterogeneity & 25.41 & 16.12 & 0.0645 & 0.508 & 33.5\% \\
+5--10    & 25 & 2.09 & 0.951 & 0.6662 & $-0.1454$ \\
+11--25   & 12 & 1.80 & 0.205 & 0.1312 & $-0.0393$ \\
+26--50   & 11 & 1.22 & 0.123 & 0.0300 & $-0.0203$ \\
+51--100  & 12 & 1.48 & 0.093 & 0.0005 & $-0.0121$ \\
+101--500 & 26 & 1.51 & 0.050 & 0.0000 & $-0.0027$ \\
+500+     & 50 & 1.20 & 0.013 & 0.0000 & $-0.0002$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.98\textwidth]{../results/mc200/figures/fig1_drift_ssr_mc200.png}
-  \caption{Left: median standardized drift with interquartile range by number of groups and imbalance pattern. Right: share of retained settings with SSR below one. Each point summarizes seven sample-size settings; colours denote imbalance pattern.}
-  \label{fig:drift-ssr-by-G}
-\end{figure}
+\paragraph{Where the interaction $F$-test and practical diagnostics disagree.}
+Two opposing disagreement regimes justify reading both tools together:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{Small/fragmented groups (diagnostic alerts without $F$-test rejection):} In S3 at $N=300$ and $G=40$, the interaction $F$-test rejects in only $23.8\%$ of replicates, yet diagnostic flags trigger in $76.3\%$ of non-rejecting replicates because individual subgroup slopes swing wildly while out-of-sample TPG is strongly negative ($-0.341$). Here the workflow warns both that pooling masks real heterogeneity and that naive stratification will overfit, pointing directly to partial pooling (M5).
+  \item \emph{Large $N$ with negligible heterogeneity (Scenario~S6):} With slope shifts ten times smaller than S3 ($\pm 0.04$ on $x_1$, $\pm 0.02$ on $x_2$), interaction $F$-test rejection climbs from $5.6\%$ at $N=300$ and $16.0\%$ at $N=3{,}000$ to $83.6\%$ at $N=30{,}000$ and $100.0\%$ at $N=200{,}000$ ($Z$-drift $= 6.73$). Yet scale-free practical drift stays tiny ($0.048$ SD at $30{,}000$; $0.039$ SD at $200{,}000$; Figure~\ref{fig:diag-map}B) and out-of-sample TPG stays negligible ($-0.00001$ at $30{,}000$; $+0.0004$ at $200{,}000$), producing $F$-only disagreement rates of $81.1\%$ ($N=30{,}000$) and $99.97\%$ ($N=200{,}000$).
+\end{itemize}
 
-\subsubsection{Scenario 1 establishes a finite-sample baseline}
-
-Figure~\ref{fig:drift-ssr-by-G} shows the finite-sample baseline. Drift rises when observations are divided among more groups, and strong or random imbalance increases the rise. On the retained grid, median drift increases from 1.05 at $G=2$ to 31.14 at $G=40$. Sign stability stays at one in most settings, but the share of settings with SSR below one rises with the number of groups and reaches one under random imbalance at $G=40$. Aggregate sample size is therefore not sufficient to determine subgroup stability; the amount and configuration of information within each group also matter.
-
-\subsubsection{Covariate shift produces a mechanical signature}
-
-Scenario~2 shifts predictor means while retaining common slopes. Its median raw drift is close to the Scenario~1 value (1.04 times as large), whereas its covariate-shift summary is 8.77 times larger. Context normalization reduces median drift by 33.2\%, compared with 5.4\% in Scenario~1. The pooled-versus-subgroup prediction gap is essentially unchanged from the baseline. In this design, the diagnostics identify substantial distributional separation without evidence that the population slopes have changed.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.98\textwidth]{../results/mc200/figures/fig2_context_shrinkage_mc200.png}
-  \caption{Left: Scenario~1 context-normalized drift against standardized drift on logarithmic axes; the dashed line is equality. Right: distribution of drift reduction after normalization in each scenario, labeled by median covariate shift (S1 no heterogeneity, S2 covariate shift, S3 coefficient heterogeneity, S4 combined). Boxes show medians and interquartile ranges; points are individual settings.}
-  \label{fig:context-shrinkage}
-\end{figure}
-
-\subsubsection{Coefficient heterogeneity creates persistent instability}
-
-Scenario~3 changes slopes while keeping predictor distributions comparable. Relative to Scenario~1, median raw drift is 6.76 times larger, context-normalized drift is 6.98 times larger, and the prediction gap is 14.66 times larger. Context normalization removes little of the drift (5.5\%). The change in slopes, rather than subgroup mean separation, drives the difference in this design.
-
-Scenario~4 combines shifted means and slopes. It has the largest median raw drift and prediction gap. Relative to Scenario~1, its median raw drift is 6.97 times larger and its prediction gap is 14.87 times larger. It has the lowest mean SSR (0.976), while Scenario~3 has the largest share of retained settings with SSR below one. Its context-normalized drift is lower than in Scenario~3 because the adjustment removes part of the mean-separation component, but it remains 5.18 times the Scenario~1 value.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.58\textwidth]{../results/mc200/figures/scenario_drift_comparison_mc200.png}
-  \caption{Distribution of mean standardized drift across the 136 retained settings in each scenario. The logarithmic scale emphasizes the separation between the common-slope baseline and settings with coefficient heterogeneity.}
-  \label{fig:scenario-drift-comparison}
-\end{figure}
-
-\subsubsection{Imbalance and group count intensify instability}
-
-Balanced and mildly imbalanced designs are generally more stable than strong or random imbalance. Random imbalance gives the highest median drift in Scenarios~1, 2, and 4; strong imbalance does so in Scenario~3. Increasing the number of groups raises drift in every scenario. These patterns show that subgroup comparison becomes less precise both when slopes differ and when the information supporting individual subgroup fits is uneven.
-
-\subsubsection{Context normalization distinguishes the two mechanisms}
-
-The contrast between Scenarios~2 and 3 is informative. In Scenario~2, large covariate shift accompanies substantial shrinkage after normalization. In Scenario~3, covariate shift remains near the baseline and normalization has little effect, while drift and the prediction gap remain large. Scenario~4 combines these patterns. Context-normalized drift is therefore a descriptive complement to raw drift. It is not a formal decomposition of causal or structural sources of coefficient variation.
-
-\subsubsection{Benchmark against the interaction test}
-
-Table~\ref{tab:interaction-benchmark} reports the reduced-grid benchmark of the conventional F-test for group-specific slopes. The test is well calibrated in the two common-slope scenarios: its average rejection rates are $0.051$ in Scenario~1 and $0.049$ in Scenario~2, close to the nominal $0.05$ level. In contrast, the test rejects common slopes in $0.852$ of Scenario~3 settings and $0.845$ of Scenario~4 settings, averaged across the reduced design grid.
-
-\begin{table}[htbp]
-\centering
-\small
-\caption{Average rejection rate of the $\alpha=0.05$ group-slope interaction F-test across the reduced benchmark grid. Each scenario-setting cell uses 200 replications.}
-\label{tab:interaction-benchmark}
-\begin{tabular}{lr}
-\toprule
-Scenario & Mean rejection rate \\
-\midrule
-No heterogeneity & 0.051 \\
-Covariate shift only & 0.049 \\
-Coefficient heterogeneity only & 0.852 \\
-Combined heterogeneity & 0.845 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-The benchmark confirms that a standard interaction test detects the slope changes built into Scenarios~3 and 4. It does not, however, distinguish Scenario~1 from Scenario~2, nor does it describe the size of coefficient departures, the role of covariate separation, or the within-group predictive cost of pooling. The diagnostics in this paper are intended to supplement, rather than replace, that hypothesis-testing comparison.
-
-\subsubsection{Design-boundary settings}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.65\textwidth]{../results/mc200/figures/drift_heatmap_mc200.png}
-  \caption{Mean standardized drift as a function of $G$, total $N$, and imbalance pattern. Colour indicates $\log_{10}$(drift). Settings with $\min(n_g) \geq 3$.}
-  \label{fig:drift-heatmap}
-\end{figure}
-
-Figure~\ref{fig:drift-heatmap} displays the baseline pattern across Scenario~1. The high-group, low-sample corner produces extreme estimates when the smallest subgroup has fewer than three observations. These settings are excluded from aggregate comparisons. Medians over the retained grid are therefore more informative than unfiltered means for comparing the scenarios.
-
+\paragraph{Higher dimension ($p \in \{2,5,10\}$), collinearity ($\rho \in \{0.2,0.7\}$), and heteroscedasticity (S7).}
+Full results appear in Supplementary Material Sections~S3--S4. Across all $(p, \rho)$ pairs, qualitative scenario separation holds and S1/S2 $Z$-drift on $x_1$ remains invariant at $1.61$--$1.66$. However, collinearity ($\rho = 0.7$) inflates subgroup variance so sharply that at $p = 10, \rho = 0.7$, median out-of-sample TPG turns negative even under genuine slope heterogeneity (S3: $-0.0055$; S4: $-0.0050$). Finally, under 4-fold subgroup heteroscedasticity with common slopes (Scenario~S7), strong group-size imbalance inflates the classical $F$-test false-positive rate to $33.6\%$--$37.4\%$ (nominal $5\%$) and homoscedastic Bonferroni $Z$-drift to $29.5\%$--$34.0\%$, whereas our HC3 influence-function $Z$-drift restores nominal error control ($4.5\%$ at $N=3{,}000$ and $N=30{,}000$).

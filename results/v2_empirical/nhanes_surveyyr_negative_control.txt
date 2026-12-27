@@ -1,0 +1,39 @@
+==============================================================
+Pooling Stability Check
+==============================================================
+Formula: BMI ~ Gender + Poverty + DirectChol + Pulse + BPSysAve + ns(Age, df = 4) | Group: SurveyYr (G = 2, N = 5850, min n_g = 2917)
+Covariate shift (CSS): 0.033 | Null Z benchmark sqrt(2 log G): 1.18
+Max Z-drift (hom / HC3): 1.68 / 1.67 | Max practical drift: 0.027 | Min SSR: 0.000
+Interaction F-test (M2 vs M3): F = 1.19, p = 0.297
+Mean CV prediction gap: vs Pooled = -0.0058 | vs Group FE = -0.0061
+Diagnosis: Low shift / Low drift: Pooled summary well-supported
+
+Predictor Diagnostics:
+             term pooled_est pooled_se min_group_est max_group_est ssr
+       Gendermale     -1.656     0.175        -1.682        -1.618   1
+          Poverty     -0.164     0.050        -0.236        -0.091   1
+       DirectChol     -6.087     0.206        -6.249        -5.967   1
+            Pulse      0.059     0.007         0.055         0.065   1
+         BPSysAve      0.057     0.005         0.055         0.060   1
+ ns(Age, df = 4)1      2.625     0.380         2.137         3.207   1
+ ns(Age, df = 4)2      2.947     0.397         2.402         3.480   1
+ ns(Age, df = 4)3      6.240     0.807         5.574         6.946   1
+ ns(Age, df = 4)4      0.261     0.473        -0.420         1.087   0
+ pool_sign_agree z_drift z_drift_hc3 prac_drift mean_spread mixed_slope_sd
+             1.0   0.213       0.201      0.003       0.023             NA
+             1.0   1.460       1.482      0.018       0.013             NA
+             1.0   0.689       0.682      0.010       0.019             NA
+             1.0   0.849       0.704      0.010       0.001             NA
+             1.0   0.609       0.552      0.008       0.082             NA
+             1.0   1.504       1.502      0.022       0.039             NA
+             1.0   1.401       1.384      0.022       0.074             NA
+             1.0   0.878       0.855      0.014       0.024             NA
+             0.5   1.678       1.672      0.027       0.019             NA
+
+Subgroup Pooling Weights & Out-of-Sample CV Summary:
+   group  n_g sample_share avg_pool_weight cv_rmse_pooled cv_rmse_fe
+ 2009_10 2917        0.499           0.495          6.272      6.271
+ 2011_12 2933        0.501           0.505          5.902      5.901
+ cv_rmse_group cv_tpg_pooled cv_tpg_fe
+         6.277        -0.005    -0.006
+         5.908        -0.006    -0.007

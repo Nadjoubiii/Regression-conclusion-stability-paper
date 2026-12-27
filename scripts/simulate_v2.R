@@ -382,11 +382,11 @@ evaluate_replicate_fast <- function(
       tpg_oos_m5 <- mean(rmse_m1_g - rmse_m5_g)
 
       vc <- as.data.frame(lme4::VarCorr(m5_fit))
-      slope_sds <- vc$sdcor[vc$grp == "group" & is.na(vc$var2) & vc$var1 %in% pred_names]
+      slope_sds <- vc$sdcor[grepl("^group", vc$grp) & is.na(vc$var2) & vc$var1 %in% pred_names]
       if (length(slope_sds) > 0L) {
         re_slope_sd_mean <- mean(slope_sds)
-        x1_idx <- which(vc$grp == "group" & is.na(vc$var2) & vc$var1 == "x1")
-        if (length(x1_idx) == 1L) re_slope_sd_x1 <- vc$sdcor[x1_idx]
+        x1_idx <- which(grepl("^group", vc$grp) & is.na(vc$var2) & vc$var1 == "x1")
+        if (length(x1_idx) >= 1L) re_slope_sd_x1 <- vc$sdcor[x1_idx[1L]]
       }
       conv_msgs <- m5_fit@optinfo$conv$lme4$messages
       lmer_converged <- as.integer(is.null(conv_msgs))

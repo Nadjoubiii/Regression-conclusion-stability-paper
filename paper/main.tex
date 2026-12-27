@@ -5,17 +5,24 @@
 \usepackage[authoryear,round]{natbib}
 \usepackage{booktabs}
 \usepackage{enumitem}
-\usepackage{hyperref}
 \usepackage{xcolor}
 \usepackage{graphicx}
 \usepackage{tabularx}
 \usepackage{float}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
 
 \makeatletter
 \def\input@path{{sections/}{paper/sections/}}
 \makeatother
 
-\title{How Stable Are Regression Conclusions Across Subpopulations?\\A Finite-Sample Empirical Study}
+\title{Does One Regression Fit All Subgroups?\\A Diagnostic Workflow for Auditing Pooled Coefficients}
 \author{Nadjib Tebbal\\American University of Beirut, Beirut, Lebanon\\ORCID: 0009-0001-0462-1766}
 \date{}
 
@@ -24,10 +31,10 @@
 \maketitle
 
 \begin{abstract}
-Pooled linear regression is often used to summarize associations across heterogeneous subpopulations, although a pooled coefficient need not describe every subgroup equally well. This paper studies the finite-sample stability of pooled regression conclusions by comparing pooled and subgroup-specific ordinary least squares fits. We consider coefficient signs, standardized departures from the pooled estimate, covariate-context adjustment, and loss of predictive accuracy within subgroups. A unified simulation varies group count, total sample size, group-size imbalance, covariate shift, and coefficient heterogeneity across four data-generating scenarios. Even under common slopes, separate subgroup estimates diverge when groups are small or unevenly sized. Covariate shift produces large raw distributional differences but little additional predictive loss, whereas coefficient heterogeneity produces persistent coefficient divergence and poorer subgroup prediction. When both mechanisms are present, raw drift and prediction loss are largest. An age-stratified empirical illustration shows that an aggregate regression can conceal subgroup-specific patterns. The paper presents a diagnostic framework for evaluating whether a pooled regression is an adequate summary across observed subpopulations; it does not propose a new estimator or a test of causal effect modification.
+Applied researchers frequently fit one pooled linear regression across heterogeneous subpopulations and report a single adjusted coefficient as a general summary. When subgroup slopes differ, standard practice calls for interaction or mixed-effects models; in routine reporting, however, analysts often omit interactions, rely on omnibus $F$-tests that conflate sample size with practical importance, or overlook which subgroups actually drive a pooled estimate. We present a finite-sample diagnostic workflow that sits alongside fixed-effects, interaction, and random-slopes mixed models to audit whether a pooled coefficient adequately represents observed subgroups. The workflow pairs an exact-variance (and HC3 heteroscedasticity-robust) standardized departure ($Z$-drift) with a bounded, scale-free practical drift, pairwise sign stability, effective OLS pooling weights, covariate shift, and a strictly out-of-sample prediction gap. A 500-replication simulation study spanning five data-generating mechanisms (including nonlinear misspecification under covariate shift), predictor dimensions $p \in \{2,5,10\}$, collinearity, heteroscedasticity, and five modeling strategies shows that calibrated $Z$-drift cleanly separates sampling noise from structural and projection-induced heterogeneity, reveals when interaction $F$-tests disagree with practical stability, yields concrete minimum subgroup-size guidance ($n_g \ge 50$), and confirms that random-slopes partial pooling consistently matches or outperforms pooled, separate, and pre-test regressions out of sample. Three real-data applications (adult NHANES by age decade, an NHANES survey-cycle negative control, and the classic diabetes dataset) illustrate how the workflow and its companion R function, \texttt{pooling\_check()}, distinguish safe pooling from concealed subgroup divergence.
 \end{abstract}
 
-\noindent\textbf{Keywords:} regression diagnostics; subpopulation heterogeneity; coefficient stability; covariate shift; Monte Carlo simulation; model transportability
+\noindent\textbf{Keywords:} regression diagnostics; subpopulation heterogeneity; pooled OLS; partial pooling; covariate shift; statistical practice
 
 \input{introduction}
 \input{methods}
@@ -36,8 +43,11 @@ Pooled linear regression is often used to summarize associations across heteroge
 \input{discussion}
 \input{conclusion}
 
+\section*{Supplementary Material}
+A companion Supplementary Material document provides mathematical derivations for the exact-variance and HC3 influence-function $Z$-drift statistics, the effective pooling-weight identity, extended 500-replication tables across dimensions ($p \in \{2,5,10\}$), collinearity ($\rho \in \{0.2,0.7\}$), tiny-effect and heteroscedastic stress tests (Scenarios S6 and S7), the all-ages NHANES sensitivity analysis, and a usage guide for \texttt{R/pooling\_check.R}.
+
 \section*{Data and Code Availability}
-The simulation code, analysis scripts, figures, and nonrestricted numerical outputs are available at \url{https://github.com/Nadjoubiii/Regression-conclusion-stability-paper}. The repository README documents the software requirements, random seeds, simulation workflow, and file locations. NHANES data are obtained through the repository import script and are subject to their original source terms.
+All simulation engines, analysis scripts, publication figure scripts, nonrestricted numerical outputs, and the \texttt{R/pooling\_check.R} helper are publicly available at \url{https://github.com/Nadjoubiii/Regression-conclusion-stability-paper}. Public datasets are retrieved directly via CRAN packages \texttt{NHANES} \citep{nhanes_pkg} and \texttt{lars} \citep{efron2004} using the repository import scripts.
 
 \section*{Funding}
 This research received no specific grant from any funding agency in the public, commercial, or not-for-profit sectors.
@@ -46,7 +56,7 @@ This research received no specific grant from any funding agency in the public, 
 The author declares no competing interests.
 
 \section*{Declaration of AI Assistance}
-Generative AI tools were used as writing and programming assistants during this project (Deepseek V4 Pro/Flash, GPT-5.6 Terra, Claude Sonnet 5.5). They assisted with R code development, figure-generation workflows, and language editing. The author directed the research questions and study design, reviewed the analysis and simulation code, verified the reported numerical results, and accepts responsibility for the manuscript's claims and conclusions.
+Generative AI tools were used as programming, editing, and workflow assistants during this project. The author directed all research questions, statistical methodology, and study design, verified the numerical results and mathematical derivations, and takes full responsibility for the manuscript's claims and conclusions.
 
 \bibliographystyle{plainnat}
 \bibliography{references}

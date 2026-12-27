@@ -180,8 +180,8 @@ pooling_check <- function(
     if (!is.null(m5)) {
       vc <- as.data.frame(lme4::VarCorr(m5))
       for (j in seq_len(p)) {
-        hit <- which(vc$grp == ".group" & is.na(vc$var2) & vc$var1 == safe_names[j])
-        if (length(hit) == 1L) mixed_slope_sd[j] <- vc$sdcor[hit]
+        hit <- which(grepl("^\\.group", vc$grp) & is.na(vc$var2) & vc$var1 == safe_names[j])
+        if (length(hit) >= 1L) mixed_slope_sd[j] <- vc$sdcor[hit[1L]]
       }
       re_mat <- as.matrix(lme4::ranef(m5)$.group)
       fe_vec <- lme4::fixef(m5)

@@ -1,58 +1,33 @@
 \section{Discussion}\label{sec:discussion}
 
-\subsection{Mathematical interpretation}
+\subsection{Mathematical Structure of Pooled Disagreement}
 
-The simulation separates estimation variation under common slopes from actual differences in subgroup slopes. Write the subgroup data-generating process as
-\[
-Y_g = X_g\beta_g + \varepsilon_g, \qquad \mathbb{E}(\varepsilon_g \mid X_g) = 0.
-\]
-The corresponding pooled population target is
+Writing the subgroup data-generating process as $Y_g = \mathbf{X}_g \beta_g + \varepsilon_g$ with $\mathbb{E}(\varepsilon_g \mid \mathbf{X}_g) = 0$, the conditional expectation of the pooled OLS estimator is the matrix-weighted average
 \[
 \beta_{\mathrm{pool}}^{\dagger}
-= \left(\sum_{g=1}^{G} X_g^{\top}X_g\right)^{-1}
-	\sum_{g=1}^{G} X_g^{\top}X_g\beta_g.
+= \left(\sum_{g=1}^{G} \mathbf{X}_g^{\top}\mathbf{X}_g\right)^{-1}
+  \sum_{g=1}^{G} \mathbf{X}_g^{\top}\mathbf{X}_g \beta_g
+= \sum_{g=1}^{G} \mathbf{W}_g \beta_g.
 \]
-When slopes differ, the pooled coefficient is not generally a simple average of the subgroup coefficients. It is a design-weighted compromise. Groups with more observations, greater predictor variation, or different predictor correlations can have greater influence on $\beta_{\mathrm{pool}}^{\dagger}$.
+Two practical consequences follow directly from this identity. First, the pooled target $\beta_{\mathrm{pool}}^{\dagger}$ is not weighted by subgroup sample shares $n_g / N$; it is weighted by subgroup information matrices $\mathbf{X}_g^{\top}\mathbf{X}_g$. As seen in adult NHANES (Figure~\ref{fig:nhanes-adults}B), a smaller stratum with higher predictor variance (adults 70+, 8.1\% of sample, 17.0\% weight) can exert four times the leverage per observation of a larger stratum with compressed predictor variance (adults 20--29, 19.2\% of sample, 4.3\% weight). Reporting effective pooling weights $w_{j,g}$ makes this implicit weighting transparent.
 
-The observed departure can be written as
+Second, the observed subgroup departure decomposes cleanly into structural divergence plus estimation noise:
 \[
 \hat{\beta}_g - \hat{\beta}_{\mathrm{pool}}
 = \left(\beta_g - \beta_{\mathrm{pool}}^{\dagger}\right)
- + \left[(X_g^{\top}X_g)^{-1}X_g^{\top}\varepsilon_g
- - (X^{\top}X)^{-1}X^{\top}\varepsilon\right].
+ + \left[(\mathbf{X}_g^{\top}\mathbf{X}_g)^{-1}\mathbf{X}_g^{\top}\varepsilon_g
+ - (\mathbf{X}^{\top}\mathbf{X})^{-1}\mathbf{X}^{\top}\varepsilon\right].
 \]
-The first term is structural heterogeneity. The second is estimation noise, whose size depends on the subgroup information matrix $X_g^{\top}X_g$. Under common slopes, homoscedastic errors, and a fixed design, the variance of the difference is
-\[
-\operatorname{Var}\!\left(\hat{\beta}_g - \hat{\beta}_{\mathrm{pool}} \mid X\right)
-= \sigma^2\left[(X_g^{\top}X_g)^{-1} - (X^{\top}X)^{-1}\right].
-\]
-This expression explains Scenario~1. Dividing the data among groups reduces subgroup information and increases the dispersion of separate OLS estimates, even when every group has the same population coefficient vector.
+Under common slopes and homoscedasticity, the covariance of the noise term simplifies to the exact Hausman-style difference $\sigma^2[(\mathbf{X}_g^\top \mathbf{X}_g)^{-1} - (\mathbf{X}^\top \mathbf{X})^{-1}]$ in Eq.~\eqref{eq:exact-var}, explaining why our standardized $Z$-drift stays invariant across sample sizes $N$ in Scenarios~S1 and S2 (median $1.51$ across all $N$ from $300$ to $200{,}000$). Under subgroup heteroscedasticity (Scenario~S7), however, the single pooled variance estimate $\hat{\sigma}^2_{\mathrm{full}}$ understates uncertainty in high-variance small groups, inflating both the classical $F$-test and homoscedastic $Z$-drift; replacing Eq.~\eqref{eq:exact-var} with the influence-function HC3 estimator in Eq.~\eqref{eq:hc3-var} restores proper null calibration.
 
-Covariate shift has a narrower implication than a change in slopes. Under correct linear specification and $\mathbb{E}(\varepsilon_g\mid X_g)=0$, it does not change the conditional expectation of $\hat{\beta}_g$. It can change $X_g^{\top}X_g$, leverage, and estimator precision. Under model misspecification, it can also change the population best linear approximation. The large covariate-shift and normalization values in Scenario~2 should therefore be interpreted as evidence about design and covariate context, not as proof that covariate shift alone changes a structural slope.
+\subsection{Covariate Shift, Misspecification, and Projection Bias}
 
-\subsection{Signs and prediction}
+Comparing Scenarios~S2 and S5 clarifies a common misconception about covariate shift. Under a correctly specified linear model (S2), shifting predictor means across subgroups leaves $\mathbb{E}(\hat{\beta}_g \mid \mathbf{X}_g) = \beta$ unchanged, so exact-SE $Z$-drift and out-of-sample TPG remain indistinguishable from Scenario~S1 even when $\mathrm{CSS}$ increases nearly ninefold ($0.506$ versus $0.059$). Under functional misspecification (S5), however, OLS estimates the subgroup-specific best linear projection \citep{berk2019}. When a nonlinear conditional mean (here $\gamma x_1^2$) is evaluated over shifted subgroup support $\mu_g$, the local linear slope shifts linearly with $\mu_g$, generating persistent $Z$-drift, elevated sign-flip risk, and positive out-of-sample TPG despite zero structural slope heterogeneity. That is why Quadrant~4 in Table~\ref{tab:quadrant-map} explicitly instructs practitioners to test flexible main effects (such as splines or polynomials) before concluding that subgroup interactions are purely structural.
 
-Sign instability is most likely when a coefficient is close to zero relative to its standard error. For a positive coefficient under an approximately normal sampling distribution,
-\[
-\Pr\!\left(\hat{\beta}_{j,g}<0\mid X_g\right)
-\approx \Phi\!\left(-\frac{\beta_{j,g}}{\operatorname{SE}(\hat{\beta}_{j,g})}\right).
-\]
-Small groups, collinear predictors, and uneven allocations increase $\operatorname{SE}(\hat{\beta}_{j,g})$ and make sign reversals more likely even with common slopes. If population subgroup slopes lie on opposite sides of zero, structural heterogeneity provides an additional source of sign disagreement. The present simulation changes slope magnitudes without forcing a population sign reversal. Its low SSR values at sparse settings should therefore be interpreted mainly as finite-sample behavior.
+\subsection{Why Partial Pooling Dominates Binary Model Selection}
 
-For prediction, compare the pooled coefficient with the target-group coefficient. Ignoring estimation noise, the excess mean squared prediction error of the pooled model in group $g$ is
-\[
-\mathbb{E}_g\!\left[(Y - X^{\top}\beta_{\mathrm{pool}}^{\dagger})^2\right]
-- \mathbb{E}_g\!\left[(Y - X^{\top}\beta_g)^2\right]
-= (\beta_{\mathrm{pool}}^{\dagger}-\beta_g)^{\top}\Sigma_g(\beta_{\mathrm{pool}}^{\dagger}-\beta_g),
-\]
-where $\Sigma_g = \mathbb{E}_g(XX^{\top})$. The loss depends both on the difference between the pooled and subgroup slopes and on the target group’s covariate geometry. This relation motivates the pooled-versus-subgroup prediction gap used in the simulation. It also shows why coefficient drift alone is not a complete measure of predictive adequacy.
-
-\subsection{Empirical illustration}
-
-The empirical illustration is consistent with the simulation patterns. In the age-stratified model, the BPSysAve coefficient changes direction in older groups and remains unstable after the smallest group is removed. Age-specific models also improve in-group prediction. These results show that the pooled coefficient is not equally descriptive across the age groups in this specification. They do not establish a causal age interaction or a biomedical mechanism.
+A striking finding across both our 500-replication mixed-model benchmark and the adult NHANES cross-validation ladder is the consistent predictive dominance of random-slopes partial pooling (M5) over pooled OLS (M1), group fixed effects (M2), separate subgroup OLS (M4), and the common $F$-pre-test workflow. The bias-variance geometry of out-of-sample prediction explains why. Ignoring estimation noise, the excess squared prediction error of pooling in group $g$ is $(\beta_{\mathrm{pool}}^\dagger - \beta_g)^\top \Sigma_g (\beta_{\mathrm{pool}}^\dagger - \beta_g)$, while separate OLS incurs an added estimation variance penalty scaling with $(p+1)/n_g$. When $n_g$ is small or predictors are numerous and collinear (such as $p=10, \rho=0.7$ in our extension), separate OLS overfits severely enough to lose out-of-sample even under substantial true slope heterogeneity. Pre-testing with an $F$-test suffers from discontinuous model-selection variance and all-or-nothing switching. By contrast, empirical-Bayes partial pooling \citep{gelman2007} smoothly shrinks noisy or stable predictors (such as \texttt{DirectChol} in NHANES) toward the pooled estimate while retaining genuine subgroup trajectories (such as \texttt{BPSysAve}). One practical nuance merits mention: when true random-slope variance is zero (Scenarios~S1 and S2) or $G$ is very small, REML frequently hits a singular boundary fit (\texttt{isSingular}), which is benign for prediction (M5 still nearly matches pooled OLS) but means random-slope variance estimates should be interpreted cautiously when $G < 5$.
 
 \subsection{Limitations}\label{sec:limitations}
 
-The simulation is low-dimensional and linear. Its results need not extend directly to nonlinear models, high-dimensional predictors, regularization, missing data, clustered data, or heteroscedastic errors. Context-normalized drift is a descriptive adjustment for subgroup mean separation, not a causal decomposition. It does not account for all covariance, leverage, misspecification, or measurement-error differences. Further, when slopes differ, the pooled target is design-weighted, so a subgroup's departure from the pooled coefficient is not a symmetric measure of every pairwise group difference.
-
-The empirical illustration uses one observational dataset, one specification, and primarily in-sample comparisons. The age groups are meaningful descriptive strata, but the analysis does not identify causal effect modification. Omitted variables, nonlinear age effects, and residual confounding may contribute to the observed patterns. The simulation uses 200 replications per setting, which materially reduces Monte Carlo error relative to the initial exploratory runs, but it does not replace out-of-sample validation, alternative grouping schemes, or additional empirical applications before the diagnostics are used as a general decision rule.
+Several boundaries define the scope of this workflow. First, our simulations study linear regression in low- to moderate-dimensional settings ($p \le 10$); extending the audit to generalized linear models, survival models, regularized high-dimensional regressions, or complex survey weights requires adapting the influence functions and mixed-model approximations accordingly. Second, although HC3 $Z$-drift handles heteroscedastic errors, our design assumes independent observations within groups rather than clustered or longitudinal correlation structures. Third, the diagnostics audit descriptive and predictive adequacy of a specified linear summary across observed strata; they do not establish causal effect modification, identify omitted confounders, or replace domain-guided specification of nonlinearities and interactions.

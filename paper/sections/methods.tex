@@ -1,94 +1,132 @@
-\section{Methods}\label{sec:methods}
+\section{Diagnostic Framework and Practitioner Workflow}\label{sec:methods}
 
-Let $Y$ denote the response, let $X \in \mathbb{R}^p$ denote the predictors, and let $g \in \{1,\dots,G\}$ index observed subgroups. The subgroup sample size is $n_g$, the subgroup coefficient for predictor $j$ is $\hat{\beta}_{j,g}$, and the pooled coefficient is $\hat{\beta}_{j,\mathrm{pool}}$. We treat the pooled regression as the estimand to be assessed, not as a benchmark assumed to be correct. The analysis records five complementary diagnostics of subgroup disagreement.
+Let $Y \in \mathbb{R}$ denote the response, $X \in \mathbb{R}^p$ the predictors (augmented with an intercept column in the design matrix $\mathbf{X} \in \mathbb{R}^{N \times (p+1)}$), and $g \in \{1,\dots,G\}$ an observed subgroup indicator with subgroup sizes $n_g$ and $\sum_{g=1}^G n_g = N$. Write $\hat{\beta}_{\mathrm{pool}}$ for the pooled OLS coefficient vector and $\hat{\beta}_g$ for the subgroup-$g$ OLS coefficient vector, with $j \in \{1,\dots,p\}$ indexing slope components. Rather than treating pooled OLS as an adequate baseline or advocating naive stratification as its alternative, our workflow audits $\hat{\beta}_{\mathrm{pool}}$ alongside a standard ladder of statistical models.
 
-\subsection{Core Stability Metrics}
+\subsection{Model Ladder}
 
-Table~\ref{tab:core-metrics} summarizes the five primary metrics used in the paper.
+For every simulated and empirical dataset, we evaluate five core regression specifications plus a common pre-testing rule:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{M1 (Pooled OLS):} $Y = \beta_0 + X^\top \beta + \varepsilon$, imposing a single intercept and slope vector across all subgroups.
+  \item \textbf{M2 (Group Fixed Effects):} $Y = \alpha_g + X^\top \beta + \varepsilon$, allowing subgroup-specific intercepts (or, in continuous-covariate settings such as age, a flexible spline main effect) while keeping slopes common.
+  \item \textbf{M3 (Interaction OLS):} $Y = \alpha_g + X^\top \beta_g + \varepsilon$, permitting group-specific slopes and providing the conventional nested-model $F$-test comparing M2 against M3 at level $\alpha = 0.05$.
+  \item \textbf{M4 (Separate Subgroup OLS):} separate OLS regressions within each subgroup $g$. Its coefficient estimates and residual sum of squares coincide identically with M3, while making per-group uncertainty and held-out prediction transparent.
+  \item \textbf{M5 (Random-Slopes Mixed Model):} $Y_{ig} = (\beta_0 + u_{0g}) + X_{ig}^\top (\beta + u_g) + \varepsilon_{ig}$, fitted by REML via \texttt{lme4::lmer} \citep{bates2015}, which provides empirical-Bayes partial pooling between M1 and M4. For $p > 2$, uncorrelated random slopes (\texttt{||}) avoid overparameterizing the random-effects covariance matrix when $G$ is moderate.
+  \item \textbf{$F$-Pre-Test Strategy:} uses M3/M4 when the M2-versus-M3 interaction $F$-test rejects at $\alpha = 0.05$ and retains M2 otherwise, mimicking a widespread applied workflow.
+\end{itemize}
+
+\subsection{Six Complementary Audit Diagnostics}
+
+Table~\ref{tab:core-metrics} defines the six diagnostics used to audit pooled coefficients. Two refinements over naive standardized differences are essential for statistical practice.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\renewcommand{\arraystretch}{1.28}
+\caption{Six complementary diagnostics for auditing pooled regression conclusions across observed subgroups.}
+\label{tab:core-metrics}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.21\textwidth} >{\raggedright\arraybackslash}p{0.42\textwidth} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Diagnostic} & \textbf{Definition} & \textbf{Practical Question Answered} \\
+\midrule
+Exact-SE $Z$-drift ($D_j^{\mathrm{stat}}$)
+&
+$Z_{j,g} = \dfrac{\hat{\beta}_{j,g} - \hat{\beta}_{j,\mathrm{pool}}}{\widehat{\mathrm{SE}}(\hat{\beta}_{j,g} - \hat{\beta}_{j,\mathrm{pool}})}$, \;
+$D_j^{\mathrm{stat}} = \max_g |Z_{j,g}|$, with $\widehat{\mathrm{SE}}$ from Eq.~\eqref{eq:exact-var} or HC3 Eq.~\eqref{eq:hc3-var}.
+&
+Is the largest subgroup departure beyond finite-sample noise? Calibrated against $\sqrt{2\log G}$ under common slopes. \\[8pt]
+
+Scale-free practical drift ($\Delta_j^{\mathrm{prac}}$)
+&
+$\Delta_j^{\mathrm{prac}} = \max_g |\hat{\beta}_{j,g} - \hat{\beta}_{j,\mathrm{pool}}| \cdot \dfrac{s_{X_j}}{s_Y}$.
+&
+How large is the worst subgroup departure in outcome SD per predictor SD? Remains bounded as $n \to \infty$. \\[8pt]
+
+Sign stability rate ($\mathrm{SSR}_j$)
+&
+$\mathrm{SSR}_j = \binom{G}{2}^{-1} \sum_{a<b} \mathbf{1}(\mathrm{sgn}\,\hat{\beta}_{j,a} = \mathrm{sgn}\,\hat{\beta}_{j,b})$.
+&
+Do subgroup estimates agree on effect direction? Complemented by pooled sign agreement across groups. \\[8pt]
+
+Covariate shift summary ($\mathrm{CSS}$)
+&
+$\mathrm{CSS} = \dfrac{1}{p}\sum_{j=1}^p \binom{G}{2}^{-1}\sum_{a<b} \dfrac{|\bar{x}_{j,a} - \bar{x}_{j,b}|}{s_{X_j}}$.
+&
+How strongly separated are subgroup predictor means across the sample? \\[8pt]
+
+Effective pooling weight ($w_{j,g}$)
+&
+$w_{j,g} = \left[(\mathbf{X}^\top \mathbf{X})^{-1}(\mathbf{X}_g^\top \mathbf{X}_g)\right]_{j+1,\,j+1}$, \; $\sum_{g=1}^G w_{j,g} = 1$.
+&
+Which subgroups actually dominate the pooled OLS slope, accounting for both $n_g$ and predictor variance? \\[8pt]
+
+Out-of-sample prediction gap ($\mathrm{TPG}_g^{\mathrm{oos}}$)
+&
+$\mathrm{TPG}_g^{\mathrm{oos}} = \mathrm{RMSE}_{\mathrm{oos}}(\hat{f}_{\mathrm{pool}};g) - \mathrm{RMSE}_{\mathrm{oos}}(\hat{f}_g;g)$.
+&
+Does pooling hurt held-out prediction in group $g$ ($>0$), or does subgroup fitting overfit ($<0$)? \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Calibrated exact-variance and HC3 $Z$-drift.}
+Scaling raw departures by $\widehat{\mathrm{SE}}(\hat{\beta}_{j,\mathrm{pool}})$ alone is uncalibrated: under common slopes it inflates mechanically with $G$ and uneven group sizes because subgroup variance scales with $n_g^{-1}$ rather than $N^{-1}$. Under common slopes, homoscedastic errors, and fixed design, the exact conditional covariance of $\hat{\beta}_g - \hat{\beta}_{\mathrm{pool}}$ follows a Hausman-style efficiency difference \citep{hausman1978} (derived in Supplementary Material Section~S1):
+\begin{equation}\label{eq:exact-var}
+\operatorname{Var}\!\left(\hat{\beta}_g - \hat{\beta}_{\mathrm{pool}} \mid \mathbf{X}\right)
+= \sigma^2 \left[(\mathbf{X}_g^\top \mathbf{X}_g)^{-1} - (\mathbf{X}^\top \mathbf{X})^{-1}\right].
+\end{equation}
+We estimate $\sigma^2$ using the unconstrained interaction residual variance $\hat{\sigma}^2_{\mathrm{full}} = \mathrm{RSS}_{\mathrm{M3}} / \{N - G(p+1)\}$, which remains unbiased under both common and heterogeneous slopes. Under common slopes, each $Z_{j,g}$ is approximately $\mathcal{N}(0,1)$, so $D_j^{\mathrm{stat}} = \max_g |Z_{j,g}|$ sits on a universal reference scale near $\sqrt{2\log G}$ regardless of $N$.
+
+Because heteroscedasticity across subgroups can invalidate both homoscedastic $Z$-drift and the classical $F$-test, our companion helper \texttt{pooling\_check()} also computes an HC3 heteroscedasticity-robust variance \citep{long2000} directly from observation-level influence vectors $\psi_{i,\mathrm{pool}} = (\mathbf{X}^\top \mathbf{X})^{-1} x_i \hat{e}_i / (1 - h_{ii})$ and $\psi_{i,g} = (\mathbf{X}_g^\top \mathbf{X}_g)^{-1} x_i \hat{e}_{i,g} / (1 - h_{ii,g})$:
+\begin{equation}\label{eq:hc3-var}
+\widehat{\operatorname{Var}}_{\mathrm{HC3}}\!\left(\hat{\beta}_g - \hat{\beta}_{\mathrm{pool}}\right)
+= \sum_{i \in g} (\psi_{i,g} - \psi_{i,\mathrm{pool}})(\psi_{i,g} - \psi_{i,\mathrm{pool}})^\top
++ \sum_{i \notin g} \psi_{i,\mathrm{pool}}\psi_{i,\mathrm{pool}}^\top.
+\end{equation}
+Equation~\eqref{eq:hc3-var} accounts exactly for the overlap between subgroup $g$ and the pooled sample without assuming homoscedasticity across groups.
+
+\paragraph{Separating statistical departure from practical impact.}
+Even with exact standardization, $D_j^{\mathrm{stat}}$ grows like $\sqrt{n_g}$ whenever a tiny nonzero slope difference exists. Pairing $D_j^{\mathrm{stat}}$ with $\Delta_j^{\mathrm{prac}}$ and $\mathrm{TPG}_g^{\mathrm{oos}}$ resolves this ambiguity: $\Delta_j^{\mathrm{prac}}$ converges to the true standardized slope shift as $N \to \infty$ (and shrinks to zero under common slopes), while $\mathrm{TPG}_g^{\mathrm{oos}}$ evaluates whether replacing the pooled model improves genuine out-of-sample prediction rather than in-sample fit. In-sample prediction gaps are non-negative by construction and should never be used as evidence against pooling.
+
+\subsection{2$\times$2 Diagnostic Map and Five-Step Workflow}
+
+Rather than folding covariate shift into an ad-hoc ratio that shrinks null noise, we read covariate separation ($\mathrm{CSS}$) and coefficient divergence ($D_j^{\mathrm{stat}}, \Delta_j^{\mathrm{prac}}$) jointly on a 2$\times$2 grid (Table~\ref{tab:quadrant-map}). Box~1 summarizes the recommended practitioner audit workflow implemented in \texttt{R/pooling\_check.R}.
 
 \begin{table}[htbp]
 \centering
 \small
 \setlength{\tabcolsep}{5pt}
-\renewcommand{\arraystretch}{1.3}
-\caption{Core stability metrics used in the study}
-\label{tab:core-metrics}
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.22\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.25}
+\caption{2$\times$2 diagnostic interpretation grid mapping covariate shift ($\mathrm{CSS}$) and calibrated slope divergence ($Z$-drift and practical drift) to data-generating mechanisms and modeling actions.}
+\label{tab:quadrant-map}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.18\textwidth} >{\raggedright\arraybackslash}p{0.18\textwidth} >{\raggedright\arraybackslash}p{0.22\textwidth} >{\raggedright\arraybackslash}X}
 \toprule
-\textbf{Metric} & \textbf{Formula} & \textbf{Interpretation} \\
+\textbf{Covariate Shift ($\mathrm{CSS}$)} & \textbf{Slope Divergence ($D^{\mathrm{stat}}, \Delta^{\mathrm{prac}}$)} & \textbf{Prototype Mechanism} & \textbf{Recommended Reporting Action} \\
 \midrule
-Sign stability rate (predictor $j$)
-&
-$I_{j,m}=\mathbf{1}(\mathrm{sgn}\,\hat{\beta}_{j,a_m}=\mathrm{sgn}\,\hat{\beta}_{j,b_m})$,\; $\mathrm{SSR}_j=\frac{1}{M}\sum_{m=1}^{M} I_{j,m}$.
-&
-Proportion of comparisons with the same effect direction. \\[10pt]
-
-Standardized coefficient drift (predictor $j$)
-&
-$D_j = \max_g \left|\hat{\beta}_{j,g} - \hat{\beta}_{j,\mathrm{pooled}}\right|$, \; $D_j^{\star} = D_j / \widehat{\mathrm{SE}}\!\left(\hat{\beta}_{j,\mathrm{pooled}}\right)$.
-&
-Largest subgroup departure from pooled effect, scaled for cross-predictor comparability. \\[10pt]
-
-Context-normalized drift (predictor $j$)
-&
-$M_j = \frac{1}{\binom{G}{2}}\sum_{a<b} \frac{|\bar{x}_{j,a} - \bar{x}_{j,b}|}{s_{j,\mathrm{pooled}}}$, \;
-$\widetilde{D}_j = \frac{D_j^{\star}}{1 + M_j}$.
-&
-Coefficient drift scaled by subgroup mean separation, so large drift is interpreted relative to observed covariate spread. \\[10pt]
-
-Pooled-versus-subgroup prediction gap ($g$)
-&
-$\mathrm{TPG}_g = \mathrm{RMSE}(\hat f_{\mathrm{pool}};g) - \mathrm{RMSE}(\hat f_g;g)$.
-&
-Loss from using the pooled fit rather than the group-specific fit on observations in group $g$. \\[10pt]
-
-Covariate shift summary between groups $a$ and $b$
-&
-$\mathrm{CSS}_{a,b} = \frac{1}{p} \sum_{j=1}^{p} \frac{\left|\bar{x}_{j,a} - \bar{x}_{j,b}\right|}{s_{j,\mathrm{pooled}}}$.
-&
-Average standardized difference in predictor distributions across groups. \\
+Low ($<0.25$) & Low ($D^{\mathrm{stat}} < \max(3, \sqrt{2\log G}+1)$ or $\Delta^{\mathrm{prac}} < 0.10$) & S1 (no heterogeneity) or S6 (tiny effect) & Pooled summary well-supported; report pooled OLS (or group FE if intercepts differ) and confirm negative/near-zero CV TPG. \\[6pt]
+High ($\ge 0.25$) & Low & S2 (covariate shift with common linear slopes) & Predictor distributions differ across strata, but slopes are stable; report pooled estimate while noting limited covariate overlap. \\[6pt]
+Low ($<0.25$) & High ($D^{\mathrm{stat}}$ above threshold and $\Delta^{\mathrm{prac}} \ge 0.10$ or $\mathrm{SSR} < 1$) & S3 (structural slope heterogeneity) & Pooled coefficient misrepresents subgroups; report interaction or random-slopes mixed model (M5) and display subgroup slopes. \\[6pt]
+High ($\ge 0.25$) & High & S4 (combined) or S5 (nonlinear misspecification + shift) & Check nonlinear main effects (splines/polynomials) first, then fit interactions or random-slopes M5; audit effective pooling weights $w_{j,g}$. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-For $\mathrm{SSR}_j$, the pairs $(a_m,b_m)$ are all pairwise comparisons of subgroup-specific coefficient signs. The prediction gap is evaluated within each target group and then averaged across groups; it is not a pairwise source-to-target prediction experiment.
-
-Higher values of $D_j^{\star}$, $\widetilde{D}_j$, $\mathrm{TPG}_{a \to b}$, and $\mathrm{CSS}_{a,b}$ indicate greater instability or mismatch, while higher $\mathrm{SSR}_j$ indicates greater directional stability.
-
-\subsection{Regression Models Compared}
-
-For each dataset or simulated replicate, we fit four linear regression specifications. The pooled model is
-\[
-Y = \beta_0 + X^\top \beta + \varepsilon,
-\]
-which imposes a single coefficient vector across all subgroups. The second adds a group indicator,
-\[
-Y = \beta_0 + X^\top \beta + \gamma G + \varepsilon,
-\]
-which allows subgroup-specific intercept shifts but keeps slopes common. The third adds interactions,
-\[
-Y = \beta_0 + X^\top \beta + \gamma G + X^\top \delta G + \varepsilon,
-\]
-which allows the slope coefficients to vary by subgroup. The fourth fits separate subgroup-specific OLS models, so that each group has its own intercept and slope vector.
-
-The pooled and separate models provide the quantities used in the diagnostics. The group-indicator and interaction models provide conventional reference specifications for intercept and slope differences. The comparison is descriptive; no single model is treated as the universally correct alternative.
-
-\subsection{Simulation Design}
-
-The simulation starts with a common-slope baseline and then varies the source of subgroup disagreement. It changes total sample size, the number of groups, group-size imbalance, and whether predictor means or regression coefficients differ across groups. The predictor correlation is fixed at $\rho=0.2$, the outcome noise standard deviation is one, and there are two predictors. The four scenarios are: common predictor distributions and slopes; shifted predictor means with common slopes; common predictor distributions with shifted slopes; and simultaneous shifts in means and slopes.
-
-For every replicate, we generate data, fit the four regressions, and retain the pooled and subgroup-specific coefficients and prediction errors. Each reported setting-level result is the average of replicate-level diagnostics. The simulation is designed to characterize finite-sample behavior under these specified mechanisms, not to estimate a universal threshold for deciding whether a pooled model should be used.
-
-\subsection{Interaction-Test Benchmark}
-
-We compare the diagnostic framework with the conventional test for slope interactions. The benchmark compares the group-intercept model to the model with group-specific slopes using the nested-model F-test at level $\alpha=0.05$. It is run on a reduced grid with $G \in \{3,15,40\}$, $n \in \{300,3000,30000\}$, and balanced or random group-size allocation. The four data-generating scenarios are retained, and each scenario-setting cell is replicated 200 times. The benchmark reports the proportion of replicates rejecting common slopes. It is intended as a reference comparison rather than a replacement for the descriptive diagnostics, which quantify coefficient movement, covariate separation, and pooled-versus-subgroup prediction loss.
-
-\subsection{Real-Data Workflow}
-
-The empirical analysis uses the same workflow. After defining the response, predictors, and subgroup variable, we fit the pooled, group-indicator, interaction, and separate subgroup regressions. We then compare coefficient diagnostics and the pooled-versus-subgroup prediction gap within each group.
-
-To assess predictive performance beyond the estimation sample, we also use repeated stratified cross-validation. Within each repetition, observations are assigned to folds separately within each subgroup. A pooled model is fitted on the combined training observations, while a separate model is fitted for each subgroup using its training observations. Both models are evaluated on the held-out observations from that subgroup. The reported RMSE difference is $\mathrm{RMSE}_{\mathrm{pooled}} - \mathrm{RMSE}_{\mathrm{group}}$, so positive values favor the group-specific model. The empirical analysis remains illustrative. It does not identify causal effect modification or establish that the observed subgroup patterns generalize beyond the selected specification.
-
-\subsection{How the Metrics Are Used}
-
-Sign stability asks whether coefficient directions agree. Standardized drift measures the largest subgroup departure from the pooled coefficient on a common scale. Context-normalized drift places that departure in relation to observed subgroup mean separation. The prediction gap measures the within-group cost of using the pooled model rather than the group-specific model. Covariate shift summarizes differences in predictor means. These quantities should be read jointly. None is a formal test of a common slope, and none on its own identifies the source of subgroup disagreement.
+\begin{figure}[htbp]
+\centering
+\setlength{\fboxsep}{10pt}
+\setlength{\fboxrule}{0.8pt}
+\fcolorbox{gray!55}{gray!6}{%
+\begin{minipage}{0.95\textwidth}
+\textbf{Box 1: Five-Step Practitioner Workflow for Auditing Pooled Regressions}
+\begin{enumerate}[leftmargin=*, itemsep=3pt, topsep=4pt]
+  \item \textbf{Fit the model ladder.} Estimate pooled OLS (M1), group fixed effects or continuous group splines (M2), full interactions (M3) with nested $F$-test, separate subgroup fits (M4), and, when $G \ge 4$, a random-slopes mixed model (M5).
+  \item \textbf{Check subgroup precision and pooling weights.} Verify minimum subgroup size $n_g$ (flag $n_g < 50$ for elevated sign-flip risk) and inspect effective OLS pooling weights $w_{j,g}$ alongside sample shares $n_g / N$ to see which strata dominate $\hat{\beta}_{\mathrm{pool}}$.
+  \item \textbf{Read statistical and practical drift jointly.} Compute HC3 $Z$-drift ($D_j^{\mathrm{stat}}$) against $\sqrt{2\log G}$, scale-free practical drift ($\Delta_j^{\mathrm{prac}}$), pairwise sign stability ($\mathrm{SSR}_j$), and covariate shift ($\mathrm{CSS}$).
+  \item \textbf{Verify out-of-sample predictive cost.} Run stratified $K$-fold cross-validation to compute $\mathrm{TPG}_g^{\mathrm{oos}}$ relative to both M1 and M2. Treat negative $\mathrm{TPG}_g^{\mathrm{oos}}$ as evidence that full stratification overfits.
+  \item \textbf{Select the reporting target via Table~\ref{tab:quadrant-map}.} Report pooled OLS when shift and drift are low; inspect nonlinearity when both are high; prefer partial pooling (M5) or parsimonious targeted interactions over fully separate OLS whenever subgroups are small, imbalanced, or collinear.
+\end{enumerate}
+\footnotesize\emph{Implementation:} A single call to \texttt{pooling\_check(formula, data, group)} in \texttt{R/pooling\_check.R} executes Steps 1--4 and returns the predictor table, subgroup pooling weights, CV summary, quadrant diagnosis, and a forest plot comparing pooled, subgroup, and mixed-model estimates.
+\end{minipage}%
+}
+\phantomsection\label{box:workflow}
+\end{figure}

@@ -1,0 +1,39 @@
+==============================================================
+Pooling Stability Check
+==============================================================
+Formula: y ~ age + bmi + map + tc + ldl + hdl + tch + ltg + glu | Group: sex (G = 2, N = 442, min n_g = 207)
+Covariate shift (CSS): 0.389 | Null Z benchmark sqrt(2 log G): 1.18
+Max Z-drift (hom / HC3): 3.49 / 3.37 | Max practical drift: 0.476 | Min SSR: 0.000
+Interaction F-test (M2 vs M3): F = 2.52, p = 0.00797
+Mean CV prediction gap: vs Pooled = +1.0560 | vs Group FE = +0.2798
+Diagnosis: High shift / High drift: Combined covariate shift and slope divergence (check nonlinearity/interactions)
+
+Predictor Diagnostics:
+ term pooled_est pooled_se min_group_est max_group_est ssr pool_sign_agree
+  age    -33.179    60.435      -154.856       176.913   0             0.5
+  bmi    557.056    66.936       409.088       649.711   1             1.0
+  map    276.086    65.307       299.607       388.820   1             1.0
+   tc   -712.806   423.044     -1482.710      -509.003   1             1.0
+  ldl    420.567   344.309       173.242      1083.029   1             1.0
+  hdl    139.511   215.802       142.756       334.222   1             1.0
+  tch    126.280   163.605       205.718       305.164   1             1.0
+  ltg    756.369   174.728       621.136      1005.378   1             1.0
+  glu     48.917    66.895         4.912       117.162   1             1.0
+ z_drift z_drift_hc3 prac_drift mean_spread mixed_slope_sd
+   3.494       3.369      0.130       0.348             NA
+   2.605       2.428      0.091       0.176             NA
+   1.442       1.403      0.070       0.482             NA
+   1.667       1.620      0.476       0.071             NA
+   1.738       1.711      0.409       0.286             NA
+   0.976       0.947      0.120       0.759             NA
+   0.985       0.944      0.110       0.665             NA
+   1.354       1.332      0.154       0.300             NA
+   0.994       0.950      0.042       0.417             NA
+
+Subgroup Pooling Weights & Out-of-Sample CV Summary:
+  group n_g sample_share avg_pool_weight cv_rmse_pooled cv_rmse_fe
+ Female 235        0.532           0.522         57.350     56.708
+   Male 207        0.468           0.478         53.343     52.433
+ cv_rmse_group cv_tpg_pooled cv_tpg_fe
+        56.663         0.687     0.045
+        51.917         1.425     0.515

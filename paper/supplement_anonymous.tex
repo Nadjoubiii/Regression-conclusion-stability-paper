@@ -1,0 +1,301 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage[authoryear,round]{natbib}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{listings}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{gray!5}
+}
+
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\theequation}{S\arabic{equation}}
+
+\title{Supplementary Material for\\``Does One Regression Fit All Subgroups? A Diagnostic Workflow for Auditing Pooled Coefficients''}
+\author{Anonymous Author(s)}
+\date{}
+
+\begin{document}
+\maketitle
+
+\tableofcontents
+\vspace{1em}
+
+\section{Mathematical Derivations}\label{sec:s1-math}
+
+\subsection{Exact Conditional Variance of Subgroup-Minus-Pooled Departures}
+
+Let $\mathbf{X} \in \mathbb{R}^{N \times (p+1)}$ stack the subgroup design matrices $\mathbf{X}_g \in \mathbb{R}^{n_g \times (p+1)}$ for $g = 1,\dots,G$, with $\mathbf{A} = \mathbf{X}^\top \mathbf{X} = \sum_{g=1}^G \mathbf{A}_g$ and $\mathbf{A}_g = \mathbf{X}_g^\top \mathbf{X}_g$ invertible. Suppose the linear model holds with common parameter vector $\beta$ and independent homoscedastic errors $\varepsilon \mid \mathbf{X} \sim (0, \sigma^2 \mathbf{I}_N)$. Then
+\[
+\hat{\beta}_g - \hat{\beta}_{\mathrm{pool}}
+= \mathbf{A}_g^{-1}\mathbf{X}_g^\top \varepsilon_g - \mathbf{A}^{-1}\mathbf{X}^\top \varepsilon
+= \left(\mathbf{A}_g^{-1}\mathbf{X}_g^\top \mathbf{S}_g - \mathbf{A}^{-1}\mathbf{X}^\top\right)\varepsilon,
+\]
+where $\mathbf{S}_g \in \mathbb{R}^{n_g \times N}$ selects the rows of subgroup $g$, so $\mathbf{S}_g \mathbf{S}_g^\top = \mathbf{I}_{n_g}$ and $\mathbf{S}_g \mathbf{X} = \mathbf{X}_g$. Computing the conditional covariance yields
+\begin{align}
+\operatorname{Var}\!\left(\hat{\beta}_g - \hat{\beta}_{\mathrm{pool}} \mid \mathbf{X}\right)
+&= \sigma^2 \left(
+  \mathbf{A}_g^{-1}\mathbf{X}_g^\top \mathbf{X}_g \mathbf{A}_g^{-1}
+  - \mathbf{A}_g^{-1}\mathbf{X}_g^\top \mathbf{X}_g \mathbf{A}^{-1}
+  - \mathbf{A}^{-1}\mathbf{X}_g^\top \mathbf{X}_g \mathbf{A}_g^{-1}
+  + \mathbf{A}^{-1}\mathbf{X}^\top \mathbf{X} \mathbf{A}^{-1}
+\right) \nonumber \\
+&= \sigma^2 \left(\mathbf{A}_g^{-1} - \mathbf{A}^{-1} - \mathbf{A}^{-1} + \mathbf{A}^{-1}\right)
+= \sigma^2 \left(\mathbf{A}_g^{-1} - \mathbf{A}^{-1}\right). \label{eq:s-exact-var}
+\end{align}
+Because $\mathbf{A} - \mathbf{A}_g = \sum_{h \neq g} \mathbf{A}_h \succeq 0$, Loewner monotonicity guarantees $\mathbf{A}_g^{-1} - \mathbf{A}^{-1} \succeq 0$. This is the finite-sample linear-model instance of the Hausman efficiency-difference identity \citep{hausman1978}. Replacing $\sigma^2$ with the unconstrained interaction residual variance $\hat{\sigma}^2_{\mathrm{full}} = \mathrm{RSS}_{\mathrm{M3}} / \{N - G(p+1)\}$ keeps the denominator unbiased even when subgroup slopes differ.
+
+\subsection{HC3 Influence-Function Variance Under Heteroscedasticity}
+
+When error variances differ across observations or subgroups ($\operatorname{Var}(\varepsilon_i \mid \mathbf{X}) = \sigma_i^2$), Eq.~\eqref{eq:s-exact-var} can misstate standard errors. Define the observation-level HC3 influence vectors \citep{long2000}:
+\[
+\psi_{i,\mathrm{pool}} = \mathbf{A}^{-1} x_i \frac{\hat{e}_{i,\mathrm{pool}}}{1 - h_{ii,\mathrm{pool}}},
+\qquad
+\psi_{i,g} = \mathbf{A}_g^{-1} x_i \frac{\hat{e}_{i,g}}{1 - h_{ii,g}} \quad (i \in g),
+\]
+where $h_{ii,\mathrm{pool}} = x_i^\top \mathbf{A}^{-1} x_i$ and $h_{ii,g} = x_i^\top \mathbf{A}_g^{-1} x_i$. Because $\hat{\beta}_g - \hat{\beta}_{\mathrm{pool}}$ is linear in the independent errors $\varepsilon_1,\dots,\varepsilon_N$, decomposing the sum into $i \in g$ and $i \notin g$ yields the exact HC3 sandwich covariance of the difference:
+\begin{equation}\label{eq:s-hc3}
+\widehat{\operatorname{Var}}_{\mathrm{HC3}}\!\left(\hat{\beta}_g - \hat{\beta}_{\mathrm{pool}}\right)
+= \sum_{i \in g} (\psi_{i,g} - \psi_{i,\mathrm{pool}})(\psi_{i,g} - \psi_{i,\mathrm{pool}})^\top
++ \sum_{i \notin g} \psi_{i,\mathrm{pool}}\psi_{i,\mathrm{pool}}^\top.
+\end{equation}
+The diagonal entries for slope indices $j = 1,\dots,p$ define $Z_{j,g}^{\mathrm{HC3}} = (\hat{\beta}_{j,g} - \hat{\beta}_{j,\mathrm{pool}}) / \sqrt{[\widehat{\operatorname{Var}}_{\mathrm{HC3}}]_{j+1,j+1}}$.
+
+\subsection{Effective OLS Pooling Weights and Nonlinear Projection Bias}
+
+When $\mathbb{E}(Y_g \mid \mathbf{X}_g) = \mathbf{X}_g \beta_g$, the pooled OLS expectation satisfies
+\[
+\beta_{\mathrm{pool}}^{\dagger} = \mathbf{A}^{-1}\sum_{g=1}^G \mathbf{A}_g \beta_g = \sum_{g=1}^G \mathbf{W}_g \beta_g,
+\qquad \mathbf{W}_g = \mathbf{A}^{-1}\mathbf{A}_g,
+\qquad \sum_{g=1}^G \mathbf{W}_g = \mathbf{I}_{p+1}.
+\]
+The diagonal entry $w_{j,g} = [\mathbf{W}_g]_{j+1,j+1}$ summarizes subgroup $g$'s effective weight on slope $j$.
+
+In Scenario~S5, the true data-generating process is identical across all groups:
+\[
+Y = \beta_0 + X^\top \beta + \gamma (X_1^2 - 1) + \varepsilon, \qquad X \mid (G = g) \sim \mathcal{N}(\mu_g, \Sigma),
+\]
+with $\gamma = 0.45$ and $\Sigma_{11} = 1$. For $X_1 \sim \mathcal{N}(\mu_{g,1}, 1)$, $\operatorname{Cov}(X_1^2, X_1) = 2\mu_{g,1}$ while $\operatorname{Var}(X_1) = 1$, so the population linear projection slope of $X_1$ within group $g$ is $\beta_1 + 2\gamma \mu_{g,1} = 0.8 + 0.9\mu_{g,1}$ \citep{berk2019}. Over $\mu_{g,1} \in [-0.5, 0.5]$, this induces a $\pm 0.45$ linear slope shift with zero structural slope heterogeneity.
+
+\section{Baseline Calibration Across Group Count and Imbalance (S1)}\label{sec:s2-baseline}
+
+Figure~\ref{fig:s1-baseline} details the Scenario~S1 common-slope baseline across all 136 retained settings ($p = 2, \rho = 0.2$, 500 replications per setting). Unlike naive standardization by $\widehat{\mathrm{SE}}(\hat{\beta}_{\mathrm{pool}})$, exact-SE $Z$-drift shows zero systematic inflation across imbalance patterns (overall medians: balanced $1.517$, mild $1.522$, strong $1.515$, random $1.488$) and tracks the Gaussian maximum benchmark $\sqrt{2\log G}$ cleanly across $G \in \{2,3,5,15,40\}$ (medians $0.83, 1.20, 1.52, 2.04, 2.43$). By contrast, finite-sample sign disagreement ($\Pr(\mathrm{SSR} < 1)$) rises sharply with $G$ and strong or random imbalance whenever smallest subgroup sizes drop below 50.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.96\textwidth]{../results/v2/figures/supp_fig1_s1_baseline.png}
+  \caption{Scenario~S1 common-slope baseline (500 replications per cell). (A)~Median exact-SE $Z$-drift with interquartile range by group count $G$ and imbalance pattern; dashed line shows $\sqrt{2\log G}$. (B)~Mean replicate probability of at least one sign reversal ($\mathrm{SSR} < 1$).}
+  \label{fig:s1-baseline}
+\end{figure}
+
+\section{Extended Results: Higher Dimension and Collinearity}\label{sec:s3-pext}
+
+Table~\ref{tab:s-pext} and Figure~\ref{fig:s2-pext} report the complete 360-cell extension across $p \in \{2,5,10\}$, $\rho \in \{0.2,0.7\}$, $G \in \{3,15\}$, $n \in \{300,3000,30000\}$, and balanced or Dirichlet-random allocation (500 replications per cell). Structural heterogeneity is held fixed on $(x_1, x_2)$ across all $p$ so that the effect of dimensionality and collinearity is isolated cleanly. Under common slopes (S1 and S2), $Z$-drift on $x_1$ stays invariant around $1.61$--$1.66$ across every $(p, \rho)$ combination, and $F$-test rejection rates stay within $[0.048, 0.057]$. Under heterogeneity (S3--S5), higher collinearity ($\rho = 0.7$) reduces $Z$-drift (by inflating subgroup SEs) while raising practical drift; at $p = 10, \rho = 0.7$, median out-of-sample TPG actually turns negative in S3 ($-0.0055$) and S4 ($-0.0050$), showing that fully separate OLS overfits even under genuine slope heterogeneity.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Higher-dimension and collinearity extension (500 replications per cell across $G \in \{3,15\}$, $n \in \{300,3000,30000\}$, balanced and random patterns).}
+\label{tab:s-pext}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Scenario & $p$ & $\rho$ & Med. $Z$-drift ($x_1$) & Med. max $Z$-drift & Med. prac. ($x_1$) & Med. OOS TPG & Mean $F$-rej. \\
+\midrule
+S1 & 2  & 0.2 & 1.63 & 1.94 & 0.086 & $-0.0087$ & 0.053 \\
+S1 & 2  & 0.7 & 1.62 & 1.85 & 0.112 & $-0.0046$ & 0.048 \\
+S1 & 5  & 0.2 & 1.64 & 2.30 & 0.077 & $-0.0133$ & 0.052 \\
+S1 & 5  & 0.7 & 1.64 & 2.30 & 0.156 & $-0.0184$ & 0.049 \\
+S1 & 10 & 0.2 & 1.64 & 2.56 & 0.064 & $-0.0185$ & 0.051 \\
+S1 & 10 & 0.7 & 1.63 & 2.54 & 0.149 & $-0.0222$ & 0.048 \\
+\midrule
+S2 & 2  & 0.2 & 1.65 & 1.95 & 0.093 & $-0.0084$ & 0.057 \\
+S2 & 2  & 0.7 & 1.64 & 1.87 & 0.124 & $-0.0047$ & 0.051 \\
+S2 & 5  & 0.2 & 1.65 & 2.30 & 0.077 & $-0.0136$ & 0.051 \\
+S2 & 5  & 0.7 & 1.61 & 2.30 & 0.162 & $-0.0177$ & 0.051 \\
+S2 & 10 & 0.2 & 1.66 & 2.56 & 0.068 & $-0.0189$ & 0.049 \\
+S2 & 10 & 0.7 & 1.62 & 2.53 & 0.155 & $-0.0218$ & 0.049 \\
+\midrule
+S3 & 2  & 0.2 & 12.02 & 12.02 & 0.332 & $+0.0368$ & 0.908 \\
+S3 & 2  & 0.7 & 8.63  & 8.63  & 0.398 & $+0.0154$ & 0.866 \\
+S3 & 5  & 0.2 & 10.82 & 10.83 & 0.301 & $+0.0282$ & 0.810 \\
+S3 & 5  & 0.7 & 5.71  & 5.72  & 0.374 & $+0.0056$ & 0.822 \\
+S3 & 10 & 0.2 & 9.95  & 9.95  & 0.285 & $+0.0185$ & 0.802 \\
+S3 & 10 & 0.7 & 7.05  & 7.06  & 0.362 & $-0.0055$ & 0.776 \\
+\midrule
+S4 & 2  & 0.2 & 11.79 & 11.79 & 0.354 & $+0.0384$ & 0.913 \\
+S4 & 2  & 0.7 & 8.59  & 8.59  & 0.421 & $+0.0158$ & 0.866 \\
+S4 & 5  & 0.2 & 10.71 & 10.71 & 0.312 & $+0.0291$ & 0.817 \\
+S4 & 5  & 0.7 & 5.71  & 5.72  & 0.387 & $+0.0062$ & 0.820 \\
+S4 & 10 & 0.2 & 9.97  & 9.97  & 0.297 & $+0.0199$ & 0.810 \\
+S4 & 10 & 0.7 & 7.10  & 7.10  & 0.372 & $-0.0050$ & 0.777 \\
+\midrule
+S5 & 2  & 0.2 & 11.39 & 11.39 & 0.362 & $+0.0332$ & 0.940 \\
+S5 & 2  & 0.7 & 8.29  & 8.29  & 0.431 & $+0.0304$ & 0.954 \\
+S5 & 5  & 0.2 & 10.44 & 10.44 & 0.337 & $+0.0273$ & 0.845 \\
+S5 & 5  & 0.7 & 5.58  & 5.58  & 0.405 & $+0.0243$ & 0.902 \\
+S5 & 10 & 0.2 & 9.78  & 9.78  & 0.324 & $+0.0142$ & 0.817 \\
+S5 & 10 & 0.7 & 6.78  & 6.79  & 0.392 & $+0.0070$ & 0.846 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.90\textwidth]{../results/v2/figures/supp_fig2_p_extension.png}
+  \caption{Higher-dimension and collinearity extension across $p \in \{2,5,10\}$ and $\rho \in \{0.2,0.7\}$. (A)~Median exact-SE $Z$-drift on $x_1$. (B)~Median out-of-sample TPG, crossing below zero at $p=10, \rho=0.7$ even under true slope heterogeneity (S3 and S4).}
+  \label{fig:s2-pext}
+\end{figure}
+
+\section{Stress Tests: Tiny Effects (S6) and Heteroscedastic Common Slopes (S7)}\label{sec:s4-stress}
+
+Tables~\ref{tab:s-s6}--\ref{tab:s-s7} and Figure~\ref{fig:s3-stress} summarize the 500-replication stress tests designed to evaluate two common failure modes of classical omnibus interaction testing:
+\begin{enumerate}[leftmargin=*, itemsep=2pt]
+  \item \textbf{Scenario~S6 (tiny slope heterogeneity, 10$\times$ smaller than S3):} Slopes shift linearly across groups by only $[-0.04, 0.04]$ on $x_1$ and $[0.02, -0.02]$ on $x_2$ across $G \in \{3,5,15\}$, $N \in \{300,3000,30000,200000\}$, and balanced or strong imbalance. At $N = 30{,}000$ and $N = 200{,}000$, the $F$-test rejects in $83.6\%$ and $100.0\%$ of replicates, yet maximum practical drift remains below $0.05$ SD and out-of-sample TPG is essentially zero ($-0.00001$ and $+0.0004$). Reading practical drift and OOS TPG alongside the $F$-test prevents abandoning a well-performing pooled summary for negligible slope differences.
+  \item \textbf{Scenario~S7 (heteroscedastic common slopes):} All subgroups share identical population slopes, but error standard deviation $\sigma_g$ varies fourfold from $2.0$ in the smallest group to $0.5$ in the largest group across $G \in \{3,5,15\}$ and $N \in \{300,3000,30000\}$. Under strong imbalance, both the classical $F$-test ($33.6\%$--$37.4\%$) and homoscedastic Bonferroni $Z$-drift ($29.5\%$--$34.0\%$) severely inflate false positives at $\alpha = 0.05$, whereas the HC3 influence-function $Z$-drift in Eq.~\eqref{eq:s-hc3} restores nominal control ($4.5\%$ at $N = 3{,}000$ and $30{,}000$; $3.9\%$--$4.4\%$ under balanced designs).
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{6pt}
+\caption{Scenario~S6 (tiny slope heterogeneity, 500 replications per cell averaged across $G \in \{3,5,15\}$ and balanced/strong patterns).}
+\label{tab:s-s6}
+\begin{tabular}{rrrrrr}
+\toprule
+Total $N$ & $F$-test rej. & Mean $Z$-drift & Max prac. drift & Mean OOS TPG & $F$-only disagreement \\
+\midrule
+300     & 0.056 & 1.61 & 0.287 & $-0.0423$ & 0.000 \\
+3,000   & 0.160 & 1.83 & 0.100 & $-0.0041$ & 0.107 \\
+30,000  & 0.836 & 3.13 & 0.048 & $-0.0000$ & 0.811 \\
+200,000 & 1.000 & 6.73 & 0.039 & $+0.0004$ & 1.000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Scenario~S7 (heteroscedastic common slopes with 4$\times$ error-SD ratio, 500 replications per cell). Bonf. columns report the rate at which $\max_{j,g} |Z_{j,g}| > \Phi^{-1}(1 - 0.05/(2Gp))$.}
+\label{tab:s-s7}
+\begin{tabular}{lrrrrrr}
+\toprule
+Pattern & Total $N$ & Classical $F$-rej. & Mean max $Z_{\mathrm{hom}}$ & Mean max $Z_{\mathrm{HC3}}$ & Hom. Bonf. rate & HC3 Bonf. rate \\
+\midrule
+Balanced & 300    & 0.073 & 2.03 & 1.92 & 0.126 & 0.075 \\
+Balanced & 3,000  & 0.071 & 2.02 & 1.88 & 0.122 & 0.039 \\
+Balanced & 30,000 & 0.062 & 2.00 & 1.87 & 0.113 & 0.044 \\
+\midrule
+Strong   & 300    & 0.336 & 2.56 & 2.01 & 0.340 & 0.104 \\
+Strong   & 3,000  & 0.374 & 2.58 & 1.90 & 0.337 & 0.045 \\
+Strong   & 30,000 & 0.355 & 2.52 & 1.86 & 0.295 & 0.045 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{../results/v2/figures/supp_fig3_stress_s6_s7.png}
+  \caption{Stress tests (500 replications per cell). (A)~Scenario~S6 tiny slope shift: $F$-test rejection approaches 100\% at large $N$ even though practical drift stays under $0.05$ SD. (B)~Scenario~S7 heteroscedastic common slopes: HC3 $Z$-drift restores nominal $\le 0.05$ false-positive control under strong imbalance while classical $F$-tests and homoscedastic $Z$-drift exceed 30\%.}
+  \label{fig:s3-stress}
+\end{figure}
+
+\section{NHANES All-Ages Sensitivity Analysis and Diabetes Details}\label{sec:s5-empirical}
+
+When children and adolescents (ages 0--9, $n = 186$; ages 10--19, $n = 1{,}080$) are retained alongside adults ($N = 7{,}116$, $G = 8$), the naive pooled model without an age term exhibits extreme prediction loss in ages 0--9 (held-out CV RMSE $= 7.779$ versus $3.288$ for subgroup OLS, $\mathrm{TPG}^{\mathrm{oos}} = +4.491$). As Table~\ref{tab:s-allages} and Figure~\ref{fig:s4-allages} show, merely adding age-decade intercepts (M2) eliminates over 96\% of that pediatric error gap (dropping CV RMSE in ages 0--9 from $7.779$ to $3.443$, leaving $\mathrm{TPG}_{\mathrm{FE}}^{\mathrm{oos}} = +0.155$). Restricting the main analysis to adults aged 20+ and adjusting for continuous age splines therefore removes the pediatric growth artifact while demonstrating that substantial \texttt{BPSysAve} slope heterogeneity persists throughout adulthood.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\caption{NHANES all-ages sensitivity analysis ($N = 7{,}116$, $G = 8$): sample shares, effective OLS pooling weights, and repeated 20$\times$5 CV RMSE.}
+\label{tab:s-allages}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Age decade & $n_g$ & Share & Pool wt. & Pooled RMSE & FE RMSE & Group RMSE & TPG (Pool) & TPG (FE) \\
+\midrule
+0--9   & 186   & 0.026 & 0.017 & 7.779 & 3.443 & 3.288 & $+4.491$ & $+0.155$ \\
+10--19 & 1,080 & 0.152 & 0.037 & 6.265 & 5.447 & 5.175 & $+1.091$ & $+0.273$ \\
+20--29 & 1,126 & 0.158 & 0.054 & 6.228 & 6.254 & 6.188 & $+0.040$ & $+0.066$ \\
+30--39 & 1,138 & 0.160 & 0.109 & 6.546 & 6.341 & 6.265 & $+0.281$ & $+0.076$ \\
+40--49 & 1,217 & 0.171 & 0.188 & 5.971 & 5.857 & 5.841 & $+0.130$ & $+0.015$ \\
+50--59 & 1,116 & 0.157 & 0.235 & 6.050 & 5.835 & 5.838 & $+0.213$ & $-0.003$ \\
+60--69 & 782   & 0.110 & 0.205 & 6.511 & 6.169 & 6.064 & $+0.447$ & $+0.105$ \\
+70+    & 471   & 0.066 & 0.154 & 6.589 & 6.186 & 5.968 & $+0.622$ & $+0.219$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{../results/v2/figures/supp_fig4_nhanes_all_ages.png}
+  \caption{NHANES all-ages repeated 20$\times$5 CV RMSE by age decade, comparing naive pooled OLS (M1), age-decade fixed effects (M2), and separate subgroup OLS (M4).}
+  \label{fig:s4-allages}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\caption{Full predictor-level audit for the classic diabetes dataset \citep{efron2004} ($N = 442, p = 9$) stratified by sex (Female $n = 235$, Male $n = 207$).}
+\label{tab:s-diabetes}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Predictor & Pooled est. & Pooled SE & Min est. & Max est. & SSR & $Z_{\mathrm{hom}}$ & $Z_{\mathrm{HC3}}$ & Prac. drift \\
+\midrule
+\texttt{age} & $-33.18$  & 60.43  & $-154.86$  & $+176.91$ & 0.00 & 3.49 & 3.37 & 0.130 \\
+\texttt{bmi} & $+557.06$ & 66.94  & $+409.09$  & $+649.71$ & 1.00 & 2.61 & 2.43 & 0.091 \\
+\texttt{map} & $+276.09$ & 65.31  & $+299.61$  & $+388.82$ & 1.00 & 1.44 & 1.40 & 0.070 \\
+\texttt{tc}  & $-712.81$ & 423.04 & $-1482.71$ & $-509.00$ & 1.00 & 1.67 & 1.62 & 0.476 \\
+\texttt{ldl} & $+420.57$ & 344.31 & $+173.24$  & $+1083.03$& 1.00 & 1.74 & 1.71 & 0.409 \\
+\texttt{hdl} & $+139.51$ & 215.80 & $+142.76$  & $+334.22$ & 1.00 & 0.98 & 0.95 & 0.120 \\
+\texttt{tch} & $+126.28$ & 163.60 & $+205.72$  & $+305.16$ & 1.00 & 0.98 & 0.94 & 0.110 \\
+\texttt{ltg} & $+756.37$ & 174.73 & $+621.14$  & $+1005.38$& 1.00 & 1.35 & 1.33 & 0.154 \\
+\texttt{glu} & $+48.92$  & 66.89  & $+4.91$    & $+117.16$ & 1.00 & 0.99 & 0.95 & 0.042 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Companion Software Guide: \texttt{R/pooling\_check.R}}\label{sec:s6-code}
+
+The standalone script \texttt{R/pooling\_check.R} requires only base R for numerical diagnostics, with optional \texttt{lme4} for random-slopes partial pooling and \texttt{ggplot2} for forest plots:
+
+\begin{lstlisting}[language=R]
+source("R/pooling_check.R")
+chk <- pooling_check(
+  formula = BMI ~ Gender + Poverty + DirectChol + Pulse + BPSysAve,
+  data = adults_df,
+  group = "AgeDecade",
+  cv_folds = 5,
+  cv_repeats = 20,
+  fit_mixed = TRUE
+)
+print(chk)                  # Full predictor table, weights, CV, and 2x2 diagnosis
+plot(chk, term = "BPSysAve") # Subgroup OLS (95% CI) + pooled band + lme4 BLUPs
+\end{lstlisting}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,39 @@
+==============================================================
+Pooling Stability Check
+==============================================================
+Formula: BMI ~ Gender + Poverty + DirectChol + Pulse + BPSysAve | Group: AgeDecade (G = 6, N = 5850, min n_g = 471)
+Covariate shift (CSS): 0.262 | Null Z benchmark sqrt(2 log G): 1.89
+Max Z-drift (hom / HC3): 6.55 / 6.35 | Max practical drift: 0.237 | Min SSR: 0.467
+Interaction F-test (M2 vs M3): F = 7.06, p = 2.46e-24
+Mean CV prediction gap: vs Pooled = +0.1050 | vs Group FE = +0.0678
+Diagnosis: High shift / High drift: Combined covariate shift and slope divergence (check nonlinearity/interactions)
+
+Predictor Diagnostics:
+       term pooled_est pooled_se min_group_est max_group_est   ssr
+ Gendermale     -1.705     0.176        -2.995        -1.350 1.000
+    Poverty     -0.045     0.049        -0.399         0.095 0.667
+ DirectChol     -6.059     0.207        -6.945        -5.137 1.000
+      Pulse      0.054     0.007         0.007         0.112 1.000
+   BPSysAve      0.068     0.005        -0.025         0.168 0.467
+ pool_sign_agree z_drift z_drift_hc3 prac_drift mean_spread mixed_slope_sd
+           1.000   3.399       3.072      0.096       0.083             NA
+           0.833   3.530       3.565      0.088       0.292             NA
+           1.000   1.775       1.518      0.058       0.168             NA
+           1.000   4.080       2.974      0.101       0.206             NA
+           0.667   6.547       6.345      0.237       0.561             NA
+
+Subgroup Pooling Weights & Out-of-Sample CV Summary:
+ group  n_g sample_share avg_pool_weight cv_rmse_pooled cv_rmse_fe
+ 20-29 1126        0.192           0.043          6.380      6.266
+ 30-39 1138        0.195           0.109          6.331      6.326
+ 40-49 1217        0.208           0.198          5.858      5.880
+ 50-59 1116        0.191           0.255          5.845      5.830
+ 60-69  782        0.134           0.225          6.226      6.153
+   70+  471        0.081           0.170          6.150      6.110
+ cv_rmse_group cv_tpg_pooled cv_tpg_fe
+         6.184         0.196     0.082
+         6.262         0.068     0.064
+         5.839         0.018     0.040
+         5.843         0.002    -0.012
+         6.071         0.154     0.082
+         5.959         0.190     0.151

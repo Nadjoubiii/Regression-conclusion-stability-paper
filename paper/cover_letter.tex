@@ -9,30 +9,30 @@
 \begin{document}
 
 \begin{flushright}
-18 October 2026
+\today
 \end{flushright}
 
 Editor-in-Chief\\
-\emph{Journal of Statistical Computation and Simulation}
+\emph{The American Statistician}\\
+Statistical Practice Section
 
 \vspace{1em}
 
 Dear Editor,
 
-I am pleased to submit the manuscript ``How Stable Are Regression Conclusions Across Subpopulations? A Finite-Sample Empirical Study'' for consideration in the \emph{Journal of Statistical Computation and Simulation}.
+I am pleased to submit the manuscript ``Does One Regression Fit All Subgroups? A Diagnostic Workflow for Auditing Pooled Coefficients'' for consideration in the Statistical Practice section of \emph{The American Statistician}.
 
-The manuscript examines when a single pooled linear regression remains an adequate summary across observed subpopulations. It proposes a set of descriptive diagnostics covering coefficient signs, standardized coefficient drift, covariate-context adjustment, covariate shift, and the within-group cost of using the pooled rather than a group-specific model. A unified simulation study uses four data-generating scenarios, 140 settings per scenario, and 200 Monte Carlo replications per setting. The paper also benchmarks the diagnostics against the conventional group-slope interaction test and includes repeated held-out validation in an age-stratified empirical illustration.
+Applied researchers routinely fit a single pooled linear regression across heterogeneous demographic, clinical, or temporal subgroups and report one adjusted slope as a general summary. Although standard statistical methodology calls for fixed-effects, interaction, or mixed-effects models when heterogeneity is suspected, routine practice still faces three persistent gaps: interactions are often omitted a priori, omnibus interaction $F$-tests conflate statistical significance with practical importance (especially at large $n$ or under heteroscedasticity), and analysts rarely inspect which subgroups actually drive a design-weighted pooled coefficient.
 
-The work fits the journal's scope in computational statistics and simulation. It provides a reproducible simulation design and practical diagnostic quantities for analysts who must decide whether pooling is defensible. The interaction benchmark clarifies the relationship between the proposed diagnostics and standard hypothesis testing: the diagnostics are intended to complement, not replace, interaction tests.
+This manuscript provides a practical, finite-sample reporting-audit workflow that sits alongside fixed-effects, interaction, and random-slopes mixed models. It pairs an exact-variance (and HC3 heteroscedasticity-robust) standardized departure ($Z$-drift) with a bounded scale-free practical drift, pairwise sign stability, covariate shift, effective OLS pooling weights, and a strictly out-of-sample prediction gap. Using 500-replication Monte Carlo simulations across five data-generating mechanisms (including nonlinear misspecification under covariate shift), dimensions $p \in \{2,5,10\}$, collinearity, tiny-effect and heteroscedastic stress tests, and five competing modeling strategies, we translate the results into a 2$\times$2 diagnostic interpretation grid, a boxed five-step workflow, and concrete minimum subgroup-size guidelines ($n_g \ge 50$). Three contrasting empirical analyses (adult NHANES by age decade with continuous age splines, an NHANES survey-cycle negative control, and the classic diabetes dataset) demonstrate the workflow using a single-file R helper (\texttt{R/pooling\_check.R}).
 
-This manuscript is original, has not been published, and is not under consideration by another journal. Two versions are provided as requested: one with author details and one anonymized for peer review. The author declares no competing interests. No specific funding supported this research. Generative AI tools were used for code development, figure-generation workflows, and language editing, as stated in the manuscript; the author directed the research, reviewed the analysis, and takes responsibility for all claims.
+The manuscript is original, has not been published elsewhere, and is not under review at any other journal. All simulation scripts, empirical workflows, figures, and nonrestricted numerical outputs are openly archived for full reproducibility. Both author-identified and anonymized copies, together with a complete Supplementary Material document, are enclosed. The author declares no competing interests and received no external funding. Generative AI tools assisted with programming, workflow engineering, and language editing, as disclosed in the manuscript; the author directed the research, verified all results, and takes full responsibility for all claims.
 
 \begin{flushright}
 Sincerely,\\[0.5em]
 Nadjib Tebbal\\
 American University of Beirut, Beirut, Lebanon\\
-ORCID: 0009-0001-0462-1766\\
-Email: as registered in the submission system
+ORCID: 0009-0001-0462-1766
 \end{flushright}
 
 \end{document}

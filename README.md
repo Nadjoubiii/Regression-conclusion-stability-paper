@@ -1,57 +1,66 @@
-# Regression Conclusion Stability
+# Does One Regression Fit All Subgroups? A Diagnostic Workflow for Auditing Pooled Coefficients
 
-This repository contains the code, simulation outputs, figures, and LaTeX source for the paper *How Stable Are Regression Conclusions Across Subpopulations? A Finite-Sample Empirical Study*.
+This repository contains the R code, companion practitioner tool (`R/pooling_check.R`), 500-replication Monte Carlo simulation outputs, empirical analyses, publication figures, and LaTeX source for the manuscript *Does One Regression Fit All Subgroups? A Diagnostic Workflow for Auditing Pooled Coefficients*.
 
-## Reproducibility scope
+## Quick Start: Practitioner Audit Function
 
-The main simulation study uses four scenarios, 140 design settings per scenario, and 200 Monte Carlo replications per setting. The saved primary outputs are under `results/mc200/`. All random simulation runners set explicit seeds so that an interrupted run can resume from its checkpoint without recomputing completed scenario-setting cells.
-
-The empirical illustration uses NHANES data after running the import script. The raw NHANES files are not redistributed unless their source terms permit it.
-
-## Requirements
-
-- R 4.4 or later
-- R packages: `ggplot2`
-- LaTeX distribution with `pdflatex` and BibTeX for the manuscript
-
-## Main workflow
-
-Run commands from the repository root.
-
-```powershell
-# Import and analyze the empirical illustration.
-Rscript scripts/nhanes/import_nhanes.R
-Rscript scripts/nhanes/analyze_age_decade.R
-Rscript scripts/nhanes/repeated_cv_age_decade.R
-
-# Run the primary 200-replication simulation study.
-Rscript scripts/run_all_scenarios_mc200.R
-
-# Recreate the simulation report and manuscript figures.
-Rscript scripts/compare_scenarios.R
-Rscript scripts/make_mc200_figures.R
-
-# Run the reduced-grid benchmark against the standard interaction F-test.
-Rscript scripts/run_interaction_benchmark.R
-
-# Compile the manuscript.
-Set-Location paper
-pdflatex -interaction=nonstopmode -halt-on-error main.tex
-bibtex main
-pdflatex -interaction=nonstopmode -halt-on-error main.tex
-pdflatex -interaction=nonstopmode -halt-on-error main.tex
+```r
+source("R/pooling_check.R")
+chk <- pooling_check(
+  BMI ~ Gender + Poverty + DirectChol + Pulse + BPSysAve,
+  data = adults_df,
+  group = "AgeDecade",
+  cv_folds = 5,
+  cv_repeats = 20
+)
+print(chk)
+plot(chk, term = "BPSysAve")
 ```
 
-## Primary outputs
+`pooling_check()` computes exact-SE and HC3 heteroscedasticity-robust $Z$-drift, scale-free practical drift, pairwise sign stability (SSR), covariate shift (CSS), effective OLS pooling weights $w_{j,g}$, nested interaction $F$-tests, repeated stratified cross-validation prediction gaps, optional `lme4` random-slopes partial pooling, and a 2x2 diagnostic classification.
 
-- `results/mc200/grid_results_all_scenarios_mc200.csv`: complete 560-cell simulation output.
-- `results/mc200/scenario_comparison_observations.md`: cross-scenario analysis.
-- `results/mc200/figures/`: figures used in the manuscript.
-- `results/interaction_benchmark/`: reduced-grid interaction-test benchmark.
-- `results/interaction_benchmark/interaction_benchmark_summary_mc200.csv`: scenario-level interaction-test rejection-rate summary.
-- `results/nhanes_age_decade_cv/`: repeated held-out validation outputs.
-- `paper/main.tex`: manuscript source.
+## Software Requirements
 
-## Reproducibility statement
+- R 4.4 or later
+- R packages: `ggplot2`, `patchwork`, `scales`, `splines`, `lme4` (for mixed models), `NHANES` and `lars` (for importing public datasets)
+- LaTeX distribution with `pdflatex` and `bibtex`
 
-All numerical claims in the manuscript are derived from saved output files in this repository. The 200-replication simulation results are the primary evidence; earlier 30-replication files are retained only as development artifacts. The author is responsible for verifying the final manuscript, data-source terms, and submission materials.
+## Reproducing All Results
+
+Run commands from the repository root:
+
+```powershell
+# 1. Unit test verifying exact equivalence of fast Gram-matrix math to lm() / anova()
+Rscript scripts/test_simulate_v2.R
+
+# 2. 500-replication simulation suites (can also be run in parallel via GitHub Actions:
+#    .github/workflows/run_simulations_v2.yml)
+Rscript scripts/run_main_grid_v2.R --scenario ALL --reps 500 --cores 0
+Rscript scripts/run_p_extension_v2.R --scenario ALL --reps 500 --cores 0
+Rscript scripts/run_mixed_benchmark_v2.R --scenario ALL --reps 500 --cores 0
+Rscript scripts/run_stress_tests_v2.R
+Rscript scripts/merge_v2_results.R --reps 500 --dir results/v2
+
+# 3. Empirical analyses (NHANES Adults 20+, NHANES SurveyYr negative control,
+#    NHANES all-ages supplement, and Diabetes p = 9 contrast)
+Rscript scripts/nhanes/import_nhanes.R
+Rscript scripts/diabetes/import_diabetes.R
+Rscript scripts/nhanes/analyze_plan1_empirical.R
+
+# 4. Publication figures (main Figs 1-4 and Supplementary Figs S1-S4)
+Rscript scripts/make_v2_publication_figures.R
+
+# 5. Compile manuscript, anonymous copy, supplement, and cover letter
+Set-Location paper
+pdflatex -interaction=nonstopmode main.tex; bibtex main; pdflatex -interaction=nonstopmode main.tex; pdflatex -interaction=nonstopmode main.tex
+pdflatex -interaction=nonstopmode main_anonymous.tex; bibtex main_anonymous; pdflatex -interaction=nonstopmode main_anonymous.tex; pdflatex -interaction=nonstopmode main_anonymous.tex
+pdflatex -interaction=nonstopmode supplement.tex; bibtex supplement; pdflatex -interaction=nonstopmode supplement.tex; pdflatex -interaction=nonstopmode supplement.tex
+pdflatex -interaction=nonstopmode cover_letter.tex
+```
+
+## Key Outputs
+
+- `R/pooling_check.R`: Standalone single-file R audit function.
+- `results/v2/`: Complete 500-replication simulation CSVs (`main_grid_all_mc500.csv`, `p_extension_all_mc500.csv`, `mixed_benchmark_all_mc500.csv`, `stress_tests_s6_s7_mc500.csv`), summary tables, and `figures/`.
+- `results/v2_empirical/`: All empirical CSVs, text audit logs, and plots.
+- `submission_v2/`: Ready-to-upload submission bundle (`manuscript_with_author_details.pdf`, `manuscript_anonymous.pdf`, `supplementary_material.pdf`, `cover_letter.pdf`, `abstract_for_portal.txt`).
