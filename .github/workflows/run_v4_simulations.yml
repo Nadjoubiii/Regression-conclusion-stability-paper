@@ -1,0 +1,153 @@
+name: v4 Intensive 2000-Rep Simulations & High-Precision Case Studies
+
+on:
+  workflow_dispatch:
+    inputs:
+      boot_reps:
+        description: "Monte Carlo reps per cell for Suite 1 (Bootstrap & Competitors)"
+        required: true
+        default: "2000"
+        type: string
+      n_boot:
+        description: "Inner Rademacher multiplier draws per replicate"
+        required: true
+        default: "500"
+        type: string
+      mixed_reps:
+        description: "Monte Carlo reps per cell for Suite 2 (lme4 Mixed Benchmark)"
+        required: true
+        default: "1000"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  boot_main:
+    name: Boot Main p={2,5,10} (${{ matrix.scenario }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [S1, S2, S3, S4, S5, S6, S7, S8, S9, S10]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install R
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends r-base
+      - name: Run v4 Bootstrap Main (${{ matrix.scenario }})
+        run: |
+          Rscript v4/scripts/01_run_bootstrap_suite.R \
+            --scenario "${{ matrix.scenario }}" \
+            --part main \
+            --reps "${{ inputs.boot_reps }}" \
+            --n-boot "${{ inputs.n_boot }}" \
+            --cores 4 \
+            --out-dir v4/results
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v4-boot-main-${{ matrix.scenario }}
+          path: v4/results/v4_boot_*_main_mc*.csv
+          if-no-files-found: error
+
+  boot_largeN:
+    name: Boot LargeN N=30k (${{ matrix.scenario }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [S1, S2, S3, S4, S5, S6, S7, S8, S9, S10]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install R
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends r-base
+      - name: Run v4 Bootstrap LargeN (${{ matrix.scenario }})
+        run: |
+          Rscript v4/scripts/01_run_bootstrap_suite.R \
+            --scenario "${{ matrix.scenario }}" \
+            --part largen \
+            --reps "${{ inputs.boot_reps }}" \
+            --n-boot "${{ inputs.n_boot }}" \
+            --cores 4 \
+            --out-dir v4/results
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v4-boot-largen-${{ matrix.scenario }}
+          path: v4/results/v4_boot_*_largen_mc*.csv
+          if-no-files-found: error
+
+  mixed_suite:
+    name: Mixed lme4 p={2,5,10} (${{ matrix.scenario }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [S1, S2, S3, S4, S5, S7, S8, S9]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install R and lme4
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends r-base r-cran-lme4
+      - name: Run v4 Mixed Suite (${{ matrix.scenario }})
+        run: |
+          Rscript v4/scripts/02_run_mixed_suite.R \
+            --scenario "${{ matrix.scenario }}" \
+            --reps "${{ inputs.mixed_reps }}" \
+            --cores 4 \
+            --out-dir v4/results
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v4-mixed-${{ matrix.scenario }}
+          path: v4/results/v4_mixed_*_mc*.csv
+          if-no-files-found: error
+
+  case_studies_v4:
+    name: High-Precision Case Studies (5000 boot, 50x5 CV)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install R, lme4, NHANES, lars, palmerpenguins
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends r-base r-cran-lme4
+          sudo Rscript -e "install.packages(c('NHANES', 'lars', 'palmerpenguins'), repos = 'https://cloud.r-project.org')"
+      - name: Run v4 high-precision empirical case studies
+        run: Rscript v4/scripts/03_run_case_studies_v4.R
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v4-case-studies
+          path: v4/results/case_studies/
+          if-no-files-found: error
+
+  merge_v4:
+    name: Merge All v4 Artifacts
+    needs: [boot_main, boot_largeN, mixed_suite, case_studies_v4]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: v4/results_merged
+          merge-multiple: true
+      - name: Merge v4 CSVs
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends r-base
+          Rscript v4/scripts/05_merge_v4_results.R \
+            --dir v4/results_merged \
+            --boot-reps "${{ inputs.boot_reps }}" \
+            --mixed-reps "${{ inputs.mixed_reps }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v4-all-results-boot${{ inputs.boot_reps }}-mixed${{ inputs.mixed_reps }}
+          path: v4/results_merged/
+          if-no-files-found: error
