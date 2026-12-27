@@ -1,0 +1,115 @@
+name: v3 Two-Stage Audit & Simultaneous Bootstrap Simulations
+
+on:
+  workflow_dispatch:
+    inputs:
+      reps:
+        description: "Monte Carlo replications per cell"
+        required: true
+        default: "500"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  bootstrap_calibration:
+    name: Bootstrap Calibration (${{ matrix.scenario }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [S1, S2, S3, S4, S5, S6, S7, S8]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install R
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends r-base
+      - name: Run bootstrap calibration (${{ matrix.scenario }})
+        run: |
+          Rscript v3/scripts/01_run_bootstrap_calibration.R \
+            --scenario "${{ matrix.scenario }}" \
+            --reps "${{ inputs.reps }}" \
+            --n-boot 400 \
+            --cores 4 \
+            --out-dir v3/results
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v3-boot-${{ matrix.scenario }}
+          path: v3/results/v3_bootstrap_*_mc*.csv
+          if-no-files-found: error
+
+  mixed_by_G:
+    name: Mixed Benchmark by G (${{ matrix.scenario }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [S1, S2, S3, S4, S5, S8]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install R and lme4
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends r-base r-cran-lme4
+      - name: Run mixed benchmark by G (${{ matrix.scenario }})
+        run: |
+          Rscript v3/scripts/02_run_mixed_by_G.R \
+            --scenario "${{ matrix.scenario }}" \
+            --reps "${{ inputs.reps }}" \
+            --cores 4 \
+            --out-dir v3/results
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v3-mixed-${{ matrix.scenario }}
+          path: v3/results/v3_mixed_*_mc*.csv
+          if-no-files-found: error
+
+  case_studies:
+    name: Four Empirical Case Studies (with lme4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install R, lme4, NHANES, lars, palmerpenguins
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends r-base r-cran-lme4
+          sudo Rscript -e "install.packages(c('NHANES', 'lars', 'palmerpenguins'), repos = 'https://cloud.r-project.org')"
+      - name: Run all four case studies
+        run: Rscript v3/scripts/03_run_case_studies.R
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v3-case-studies
+          path: v3/results/case_studies/
+          if-no-files-found: error
+
+  merge_v3:
+    name: Merge All v3 Artifacts
+    needs: [bootstrap_calibration, mixed_by_G, case_studies]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: v3/results_merged
+          merge-multiple: true
+      - name: Merge CSVs
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends r-base
+          Rscript -e "
+            files_b <- list.files('v3/results_merged', pattern = '^v3_bootstrap_s.*\\.csv$', full.names = TRUE)
+            if (length(files_b) > 0) write.csv(do.call(rbind, lapply(files_b, read.csv)), 'v3/results_merged/v3_bootstrap_all_mc${{ inputs.reps }}.csv', row.names = FALSE)
+            files_m <- list.files('v3/results_merged', pattern = '^v3_mixed_s.*\\.csv$', full.names = TRUE)
+            if (length(files_m) > 0) write.csv(do.call(rbind, lapply(files_m, read.csv)), 'v3/results_merged/v3_mixed_all_mc${{ inputs.reps }}.csv', row.names = FALSE)
+          "
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v3-all-results-mc${{ inputs.reps }}
+          path: v3/results_merged/
+          if-no-files-found: error
