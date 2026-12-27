@@ -102,12 +102,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends r-base
-          Rscript -e "
-            files_b <- list.files('v3/results_merged', pattern = '^v3_bootstrap_s.*\\.csv$', full.names = TRUE)
-            if (length(files_b) > 0) write.csv(do.call(rbind, lapply(files_b, read.csv)), 'v3/results_merged/v3_bootstrap_all_mc${{ inputs.reps }}.csv', row.names = FALSE)
-            files_m <- list.files('v3/results_merged', pattern = '^v3_mixed_s.*\\.csv$', full.names = TRUE)
-            if (length(files_m) > 0) write.csv(do.call(rbind, lapply(files_m, read.csv)), 'v3/results_merged/v3_mixed_all_mc${{ inputs.reps }}.csv', row.names = FALSE)
-          "
+          Rscript v3/scripts/05_merge_results.R --dir v3/results_merged --reps "${{ inputs.reps }}"
       - uses: actions/upload-artifact@v4
         with:
           name: v3-all-results-mc${{ inputs.reps }}

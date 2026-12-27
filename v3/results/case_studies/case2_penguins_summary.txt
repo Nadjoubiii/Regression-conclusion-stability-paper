@@ -1,0 +1,26 @@
+====================================================================
+Two-Stage Pooling Stability Audit
+====================================================================
+Formula: bill_depth ~ bill_length | Group: species (G = 3, N = 342, min n_g = 68)
+Stage 1 (Intercept Confounding): max practical shift = 0.788 SD | sign flip = YES
+Stage 2 (Pure Slope Drift):      max HC3 Z = 0.78 vs boot crit c_0.05 = 2.22 (p = 0.7596)
+  Practical Stage 2 drift = 0.062 SD (margin delta = 0.10) | min SSR = 1.000 | CSS = 1.226
+  Classical M2 vs M3 F-test: F = 0.48, p = 0.62
+Stratified CV RMSE: M1 = 1.947 | M2 = 0.911 | M4 = 0.919 | M5 = 0.915
+Verdict: Regime 2 (Stage 1 intercept confounding / Simpson's paradox): M2 group fixed effects sufficient
+
+Predictor-Level Two-Stage Summary:
+        term pooled_est fe_est stage1_prac ssr z_stage2_hc3 boot_crit boot_pval
+ bill_length     -0.085    0.2       0.788   1        0.776     2.219      0.76
+ stage2_prac mixed_slope_sd
+       0.062          0.011
+
+Subgroup FWL Weights & Cross-Validation Summary:
+     group n_g sample_share fwl_weight pooled_weight fwl_spillover_norm
+    Adelie 151        0.442      0.358        -2.852                  0
+ Chinstrap  68        0.199      0.252         1.678                  0
+    Gentoo 123        0.360      0.390         2.174                  0
+ cv_rmse_m1 cv_rmse_m2 cv_rmse_m4 cv_rmse_m5 cv_tpg_m1 cv_tpg_m2
+      1.514      1.124      1.128      1.126     0.387    -0.004
+      2.135      0.864      0.878      0.870     1.257    -0.014
+      2.192      0.747      0.750      0.749     1.443    -0.003

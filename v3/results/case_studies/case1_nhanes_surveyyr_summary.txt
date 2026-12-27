@@ -1,0 +1,40 @@
+====================================================================
+Two-Stage Pooling Stability Audit
+====================================================================
+Formula: BMI ~ Gender + Poverty + DirectChol + Pulse + BPSysAve + ns(Age, df = 4) | Group: SurveyYr (G = 2, N = 5850, min n_g = 2917)
+Stage 1 (Intercept Confounding): max practical shift = 0.001 SD | sign flip = no
+Stage 2 (Pure Slope Drift):      max HC3 Z = 1.72 vs boot crit c_0.05 = 2.77 (p = 0.5512)
+  Practical Stage 2 drift = 0.027 SD (margin delta = 0.10) | min SSR = 0.000 | CSS = 0.033
+  Classical M2 vs M3 F-test: F = 1.19, p = 0.297
+Stratified CV RMSE: M1 = 6.087 | M2 = 6.087 | M4 = 6.093 | M5 = n/a
+Verdict: Regime 1 (Pooling well-supported): M1 pooled OLS adequate across subgroups
+
+Predictor-Level Two-Stage Summary:
+             term pooled_est fe_est stage1_prac ssr z_stage2_hc3 boot_crit
+       Gendermale     -1.656 -1.655       0.000   1        0.199     2.036
+          Poverty     -0.164 -0.165       0.000   1        1.473     2.000
+       DirectChol     -6.087 -6.089       0.000   1        0.677     2.106
+            Pulse      0.059  0.059       0.000   1        0.705     1.985
+         BPSysAve      0.057  0.057       0.001   1        0.501     2.041
+ ns(Age, df = 4)1      2.625  2.607       0.001   1        1.550     2.036
+ ns(Age, df = 4)2      2.947  2.967       0.001   1        1.442     2.032
+ ns(Age, df = 4)3      6.240  6.233       0.000   1        0.866     2.017
+ ns(Age, df = 4)4      0.261  0.241       0.001   0        1.721     1.953
+ boot_pval stage2_prac mixed_slope_sd
+     0.887       0.003             NA
+     0.148       0.018             NA
+     0.555       0.010             NA
+     0.520       0.010             NA
+     0.627       0.007             NA
+     0.129       0.023             NA
+     0.167       0.023             NA
+     0.394       0.014             NA
+     0.093       0.027             NA
+
+Subgroup FWL Weights & Cross-Validation Summary:
+   group  n_g sample_share fwl_weight pooled_weight fwl_spillover_norm
+ 2009_10 2917        0.499      0.508         0.495              3.484
+ 2011_12 2933        0.501      0.492         0.505              3.484
+ cv_rmse_m1 cv_rmse_m2 cv_rmse_m4 cv_rmse_m5 cv_tpg_m1 cv_tpg_m2
+      6.271      6.272      6.277         NA    -0.006    -0.006
+      5.904      5.903      5.909         NA    -0.005    -0.006

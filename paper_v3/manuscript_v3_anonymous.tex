@@ -1,0 +1,57 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage[authoryear,round]{natbib}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric}
+\PassOptionsToPackage{hyphens}{url}
+\usepackage[breaklinks=true]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\makeatletter
+\def\input@path{{sections/}{paper_v3/sections/}}
+\makeatother
+
+\title{Auditing Pooled Regression Coefficients Across Subpopulations:\\A Two-Stage Diagnostic and Partial-Pooling Workflow}
+\author{Anonymous Author(s)}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Applied researchers frequently report a single pooled ordinary least squares (OLS) slope across heterogeneous subpopulations, leaving readers uncertain whether that summary holds within observed strata. Although fixed-effects, interaction, and mixed-effects models are standard statistical remedies, routine practice still faces three gaps: pooling conflates intercept confounding (Simpson's paradox) with true slope heterogeneity, omnibus interaction $F$-tests conflate large sample sizes with practical importance while breaking down under heteroscedasticity, and naive stratification overfits small or collinear subgroups. We introduce a principled two-stage diagnostic workflow that decomposes subgroup departures into Stage~1 intercept confounding ($\hat{\beta}_{\mathrm{FE}} - \hat{\beta}_{\mathrm{pool}}$) and Stage~2 pure within-group slope divergence ($\hat{\beta}_g - \hat{\beta}_{\mathrm{FE}}$). For Stage~2 inference, we pair an HC3 heteroscedasticity-robust Rademacher multiplier bootstrap (yielding correlation-aware simultaneous critical values and adjusted $p$-values across all groups and predictors) with an analyst-chosen practical equivalence margin $\delta$, exact Frisch-Waugh-Lovell (FWL) within-group slope weights, and strictly out-of-sample cross-validation across a five-model ladder. Across 500-replication simulations spanning eight mechanisms (including nonlinear misspecification under covariate shift, tiny effects, fourfold heteroscedasticity, and pure Simpson's paradox), dimensions $p \in \{2,5\}$, collinearity, and group counts $G \in \{2,\dots,40\}$, the simultaneous HC3 bootstrap maintains nominal calibration where classical $F$-tests inflate to 34\%--62\%, prevents large-$n$ over-reaction to negligible slope shifts, and confirms that random-slopes partial pooling consistently dominates pooled, separate, and $F$-pre-test regressions out of sample when $G$ is moderate or large. Four contrasting real-data case studies (adult NHANES by survey cycle, Palmer penguins, adult NHANES by age decade, and the classic $p=9$ diabetes dataset) demonstrate every regime of the workflow using modular, readable R code (\texttt{v3/R/diagnostics.R}).
+\end{abstract}
+
+\noindent\textbf{Keywords:} regression diagnostics; Simpson's paradox; Frisch-Waugh-Lovell weights; multiplier bootstrap; partial pooling; statistical practice
+
+\input{01_introduction}
+\input{02_two_stage_framework}
+\input{03_simulation_study}
+\input{04_case_studies}
+\input{05_discussion_conclusion}
+
+\section*{Supplementary Material}
+A companion Supplementary Material document provides finite-sample proofs of the exact FWL weighting identity and Stage~2 HC3 influence-function variance, extended 500-replication tables across all $(p, \rho, G, N)$ cells, the all-ages NHANES sensitivity check, and a concise code walkthrough of the modular \texttt{v3/R/diagnostics.R} library.
+
+\section*{Data and Code Availability}
+All modular R functions, simulation scripts, and saved numerical outputs are provided in the anonymized supplementary code archive. All four empirical datasets are publicly available through base R (\texttt{datasets::penguins}) and CRAN packages \texttt{NHANES} \citep{nhanes_pkg} and \texttt{lars} \citep{efron2004}.
+
+\bibliographystyle{plainnat}
+\bibliography{references_v3}
+
+\end{document}

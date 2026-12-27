@@ -1,0 +1,40 @@
+====================================================================
+Two-Stage Pooling Stability Audit
+====================================================================
+Formula: y ~ age + bmi + map + tc + ldl + hdl + tch + ltg + glu | Group: sex (G = 2, N = 442, min n_g = 207)
+Stage 1 (Intercept Confounding): max practical shift = 0.049 SD | sign flip = no
+Stage 2 (Pure Slope Drift):      max HC3 Z = 3.29 vs boot crit c_0.05 = 2.77 (p = 0.0085)
+  Practical Stage 2 drift = 0.427 SD (margin delta = 0.10) | min SSR = 0.000 | CSS = 0.389
+  Classical M2 vs M3 F-test: F = 2.52, p = 0.00797
+Stratified CV RMSE: M1 = 55.426 | M2 = 54.585 | M4 = 54.360 | M5 = n/a
+Verdict: Regime 3 (Stage 2 pure slope heterogeneity): Use M5 random-slopes mixed model or targeted interactions
+
+Predictor-Level Two-Stage Summary:
+ term pooled_est   fe_est stage1_prac ssr z_stage2_hc3 boot_crit boot_pval
+  age    -33.179  -10.012       0.014   0        3.290     2.105     0.000
+  bmi    557.056  519.840       0.023   1        1.918     2.013     0.063
+  map    276.086  324.390       0.030   1        0.819     2.045     0.467
+   tc   -712.806 -792.184       0.049   1        1.460     2.085     0.193
+  ldl    420.567  476.746       0.035   1        1.564     2.097     0.138
+  hdl    139.511  101.045       0.024   1        1.149     2.130     0.376
+  tch    126.280  177.064       0.031   1        0.675     2.143     0.658
+  ltg    756.369  751.279       0.003   1        1.364     2.065     0.220
+  glu     48.917   67.625       0.012   1        0.996     2.110     0.363
+ stage2_prac mixed_slope_sd
+       0.115             NA
+       0.080             NA
+       0.040             NA
+       0.427             NA
+       0.374             NA
+       0.144             NA
+       0.079             NA
+       0.157             NA
+       0.039             NA
+
+Subgroup FWL Weights & Cross-Validation Summary:
+  group n_g sample_share fwl_weight pooled_weight fwl_spillover_norm cv_rmse_m1
+ Female 235        0.532      0.524         0.522              0.994     57.437
+   Male 207        0.468      0.476         0.478              0.994     53.415
+ cv_rmse_m2 cv_rmse_m4 cv_rmse_m5 cv_tpg_m1 cv_tpg_m2
+     56.751     56.923         NA     0.514    -0.171
+     52.419     51.797         NA     1.618     0.622

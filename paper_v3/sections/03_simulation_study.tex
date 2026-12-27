@@ -1,0 +1,111 @@
+\section{Simulation Study}\label{sec:sim}
+
+We evaluate the two-stage workflow, simultaneous HC3 multiplier bootstrap, and five-model ladder across 500 Monte Carlo replications per cell (independent test sets of $n_{\mathrm{test},g} = 250$ per group for strictly out-of-sample RMSE and TPG).
+
+\subsection{Eight Data-Generating Mechanisms}
+
+Predictors $X \in \mathbb{R}^p$ follow $\mathcal{N}(\mu_g, \Sigma)$ with $\Sigma_{jj} = 1$ and $\Sigma_{jk} = \rho$ ($j \neq k$). Baseline parameters are $\beta = (1.0, 0.8, -0.5)$ for $p = 2$, augmented with alternating $(0.4, -0.3)$ slopes for $p > 2$, and baseline error $\varepsilon \sim \mathcal{N}(0, 1)$. Eight mechanisms test every quadrant and failure mode of Figure~\ref{fig:flowchart}:
+\begin{itemize}[leftmargin=*, itemsep=1.5pt]
+  \item \textbf{S1 (No heterogeneity):} Identical means, intercepts, and slopes across all $G$ groups.
+  \item \textbf{S2 (Covariate shift only):} Predictor means shift linearly in $[-0.5, 0.5]$ with identical linear slopes.
+  \item \textbf{S3 (Slope heterogeneity only):} Common means, with slopes shifting linearly by $[-0.4, 0.4]$ on $x_1$ and $[0.2, -0.2]$ on $x_2$ (population signs remain fixed; heterogeneity stays concentrated on two predictors as $p$ grows).
+  \item \textbf{S4 (Combined heterogeneity):} Combines S2 mean shifts with S3 slope shifts.
+  \item \textbf{S5 (Nonlinear misspecification + covariate shift):} Identical true conditional mean $Y = \beta_0 + X^\top \beta + 0.45(X_1^2 - 1) + \varepsilon$ across all groups paired with S2 mean shifts, inducing a $\pm 0.45$ local linear projection shift \citep{berk2019}.
+  \item \textbf{S6 (Tiny slope heterogeneity):} Tenfold smaller slope shifts ($\pm 0.04$ on $x_1$, $\pm 0.02$ on $x_2$) to test large-$N$ statistical over-rejection against practical margin $\delta = 0.10$ SD.
+  \item \textbf{S7 (Heteroscedastic common slopes):} Common slopes across groups, with error SD $\sigma_g$ varying fourfold from $2.0$ in the smallest group to $0.5$ in the largest group.
+  \item \textbf{S8 (Pure Simpson's paradox):} Strong mean shifts on $x_1$ ($[-1.5, 1.5]$) paired with opposing group intercepts ($[+2.5, -2.5]$) and identical within-group slopes across all groups.
+\end{itemize}
+
+Two 500-replication simulation suites are run in parallel: (1) a \textbf{bootstrap calibration and two-stage separation suite} spanning S1--S8 across $p = 2$ ($G \in \{2, 3, 5, 15\}$, $N \in \{300, 3{,}000, 30{,}000\}$) and $p = 5$ ($\rho \in \{0.2, 0.7\}$, $G \in \{3, 15\}$, $N \in \{300, 3{,}000\}$) under balanced and strong linear ($G$:$1$) imbalance ($B = 400$ multiplier draws per replicate); and (2) a \textbf{mixed-model benchmark disaggregated by $G$} comparing M1, M2, M4, $F$-pre-testing, and M5 (\texttt{lme4::lmer}) across S1, S2, S3, S4, S5, and S8 for $p = 2$ ($G \in \{3, 15, 40\}$, $N \in \{300, 3{,}000, 30{,}000\}$) and $p = 5$ ($G \in \{3, 15\}$, $N \in \{300, 3{,}000\}$, diagonal random slopes \texttt{||}) under balanced and Dirichlet-random allocations. We also retain the full 136-cell S1 baseline grid across $N \in \{100, \dots, 200{,}000\}$ to establish minimum subgroup-size rules of thumb.
+
+\subsection{Two-Stage Separation and Simultaneous HC3 Bootstrap Calibration}
+
+Table~\ref{tab:v3-boot} and Figure~\ref{fig:v3-boot} summarize Stage~1 separation and Stage~2 inference at $N = 3{,}000$ ($p = 2$, strong imbalance). Three findings stand out:
+\begin{enumerate}[leftmargin=*, itemsep=2pt]
+  \item \textbf{Stage~1 cleanly isolates Simpson's paradox (S8).} Under S8, Stage~1 practical shift averages $0.802$ SD ($0.900$ balanced) with a $59.9\%$ ($80.2\%$ balanced) pooled sign reversal and massive M1 prediction loss ($\mathrm{TPG}_{\mathrm{M1}}^{\mathrm{oos}} = +0.625$). Once M2 removes group intercepts, Stage~2 HC3 bootstrap rejection stays right at nominal $0.056$ and $\mathrm{TPG}_{\mathrm{M2}}^{\mathrm{oos}} = -0.0031$ (confirming M2 beats separate OLS).
+  \item \textbf{Simultaneous HC3 bootstrap restores calibration under heteroscedasticity (S7).} Under fourfold heteroscedasticity with strong imbalance, the classical $F$-test inflates to $33.7\%$ at $p = 2$ (and $61.8\%$ at $p = 5, \rho = 0.2$; $60.3\%$ at $p = 5, \rho = 0.7$; Supplementary Figure~S2), while homoscedastic Bonferroni $Z$-drift inflates to $29.5\%$ ($51.9\%$ at $p = 5$). Our simultaneous HC3 multiplier bootstrap holds rejection at $6.3\%$ at $N = 3{,}000$ and $5.05\%$ at $N = 30{,}000$ (Table~S1), while preserving $99.2\%$--$100\%$ power on S3--S5 at $p = 2$ and $92.6\%$ power on S3 at $p = 5, \rho = 0.7$ (beating homoscedastic Bonferroni's $89.3\%$ by accounting for predictor correlation). At tiny subgroup sizes ($N = 300, G = 15, \min n_g = 10$), HC3 leverage inflation yields mild finite-sample over-rejection ($11.1\%$--$12.8\%$), reinforcing our $n_g \ge 50$ rule of thumb below.
+  \item \textbf{Pairing $p_{\mathrm{boot}}$ with margin $\delta$ defeats the large-$N$ trap (S6).} In Scenario~S6, statistical rejection climbs to $87.6\%$ ($F$-test) and $81.2\%$ (HC3 bootstrap) at $N = 30{,}000$ (and $100\%$ at $N = 200{,}000$), yet Stage~2 practical drift stays only $0.045$ SD (well below $\delta = 0.10$) and $\mathrm{TPG}_{\mathrm{M2}}^{\mathrm{oos}} = +0.0003$, placing S6 cleanly in Regime~1b.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\caption{Two-stage separation and Stage~2 calibration/power across all eight mechanisms ($p = 2$, $N = 3{,}000$, strong imbalance, 500 replications per cell averaged over $G \in \{2,3,5,15\}$).}
+\label{tab:v3-boot}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Scenario & Stage 1 (SD) & Flip & $F$-rej. & Hom.\ Bonf. & HC3 Boot & Stage 2 (SD) & OOS TPG$_{\mathrm{M1}}$ & OOS TPG$_{\mathrm{M2}}$ \\
+\midrule
+S1: No het.      & 0.001 & 0.000 & 0.052 & 0.039 & 0.055 & 0.070 & $-0.0045$ & $-0.0030$ \\
+S2: Cov.\ shift  & 0.003 & 0.000 & 0.047 & 0.035 & 0.057 & 0.074 & $-0.0045$ & $-0.0031$ \\
+S8: Simpson      & 0.802 & 0.599 & 0.043 & 0.027 & 0.056 & 0.071 & $+0.6252$ & $-0.0031$ \\
+S7: Heterosc.    & 0.001 & 0.000 & 0.337 & 0.295 & 0.063 & 0.124 & $-0.0077$ & $-0.0053$ \\
+\midrule
+S6: Tiny het.    & 0.001 & 0.000 & 0.239 & 0.204 & 0.251 & 0.082 & $-0.0039$ & $-0.0025$ \\
+S3: Slope het.   & 0.001 & 0.000 & 1.000 & 1.000 & 1.000 & 0.340 & $+0.0549$ & $+0.0565$ \\
+S4: Combined     & 0.005 & 0.000 & 1.000 & 1.000 & 1.000 & 0.362 & $+0.0554$ & $+0.0563$ \\
+S5: Nonlinear    & 0.008 & 0.000 & 1.000 & 1.000 & 0.992 & 0.280 & $+0.0534$ & $+0.0547$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.99\textwidth]{../v3/results/figures/v3_fig2_bootstrap_and_simpson.png}
+  \caption{(A)~Stage~2 rejection rates at $p = 2, N = 3{,}000$ under strong imbalance: the simultaneous HC3 multiplier bootstrap controls type~I error across all four common-slope nulls (including S7 heteroscedasticity) while matching full power on S3--S5. (B)~Stage~1 versus Stage~2 practical drift separating Regime~2 (S8) from Regimes~3--4 (S3--S5) and Regimes~1/1b (S1, S2, S6).}
+  \label{fig:v3-boot}
+\end{figure}
+
+\subsection{Five-Strategy Out-of-Sample RMSE Disaggregated by $G$ and $p$}
+
+Table~\ref{tab:v3-mixed} and Figure~\ref{fig:v3-mixed} present the complete mixed-model benchmark disaggregated by group count $G \in \{3,15,40\}$ and dimension $p \in \{2,5\}$ (500 replications per cell, with complete \texttt{lme4} slope-SD recovery for both $p = 2$ and uncorrelated $p = 5$).
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\caption{Five-strategy out-of-sample RMSE and \texttt{lme4} random-slope SD recovery on $x_1$ disaggregated by $G$ and $p$ (500 replications per cell; boundary singularity rates appear in Figure~\ref{fig:v3-mixed}C). Best RMSE per row in bold.}
+\label{tab:v3-mixed}
+\begin{tabular}{lccrrrrrrr}
+\toprule
+Scenario & $p$ & $G$ & M1 Pool & M2 FE & M4 Sep. & $F$-Pre & M5 Mixed & $\widehat{\mathrm{SD}}(u_{1g})$ & True SD \\
+\midrule
+S1: Null      & 2 & 3  & \textbf{1.001} & 1.003 & 1.006 & 1.003 & 1.002 & 0.027 & 0.000 \\
+S1: Null      & 2 & 15 & \textbf{1.001} & 1.014 & 1.067 & 1.018 & 1.004 & 0.040 & 0.000 \\
+S1: Null      & 2 & 40 & \textbf{1.001} & 1.028 & 1.147 & 1.035 & 1.004 & 0.049 & 0.000 \\
+\midrule
+S8: Simpson   & 2 & 3  & 1.637 & \textbf{1.003} & 1.006 & 1.003 & \textbf{1.003} & 0.035 & 0.000 \\
+S8: Simpson   & 2 & 15 & 1.497 & \textbf{1.014} & 1.067 & 1.019 & 1.017 & 0.043 & 0.000 \\
+S8: Simpson   & 2 & 40 & 1.476 & \textbf{1.028} & 1.147 & 1.035 & 1.032 & 0.049 & 0.000 \\
+\midrule
+S3: Slope het.& 2 & 3  & 1.060 & 1.061 & \textbf{1.006} & \textbf{1.006} & \textbf{1.006} & 0.398 & 0.400 \\
+S3: Slope het.& 2 & 15 & 1.032 & 1.046 & 1.067 & 1.057 & \textbf{1.009} & 0.258 & 0.256 \\
+S3: Slope het.& 2 & 40 & 1.028 & 1.057 & 1.147 & 1.082 & \textbf{1.013} & 0.241 & 0.240 \\
+S3: Slope het.& 5 & 3  & 1.063 & 1.065 & 1.020 & 1.020 & \textbf{1.014} & 0.391 & 0.400 \\
+S3: Slope het.& 5 & 15 & 1.039 & 1.053 & 1.202 & 1.116 & \textbf{1.024} & 0.239 & 0.256 \\
+\midrule
+S5: Nonlinear & 2 & 3  & 1.247 & 1.247 & \textbf{1.193} & \textbf{1.193} & \textbf{1.193} & 0.448 & 0.450 \\
+S5: Nonlinear & 2 & 15 & 1.221 & 1.236 & 1.269 & 1.264 & \textbf{1.203} & 0.317 & 0.288 \\
+S5: Nonlinear & 2 & 40 & 1.216 & 1.248 & 1.363 & 1.335 & \textbf{1.212} & 0.332 & 0.270 \\
+S5: Nonlinear & 5 & 15 & 1.219 & 1.242 & 1.419 & 1.356 & \textbf{1.211} & 0.322 & 0.288 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.96\textwidth]{../v3/results/figures/v3_fig3_mixed_by_G.png}
+  \caption{(A)~Out-of-sample RMSE across five modeling strategies disaggregated by $G \in \{3,15,40\}$ ($p = 2$). (B)~\texttt{lme4} random-slope SD recovery on $x_1$ for S3 across $p \in \{2,5\}$ (black crosses: true SD). (C)~Boundary singularity rate of maximal random-slopes REML fits.}
+  \label{fig:v3-mixed}
+\end{figure}
+
+Disaggregating by $G$ reveals three crisp practical lessons:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{In Regime~2 (S8 Simpson's paradox), M2 fixed effects dominate.} Naive pooled OLS collapses ($1.48$--$1.64$ RMSE), separate OLS overfits sharply as $G$ grows ($1.07$ at $G=15$, $1.15$ at $G=40$), and M2 achieves the lowest RMSE everywhere ($1.003$--$1.028$), slightly edging out M5.
+  \item \textbf{In Regimes~3--4 (S3--S5), M5 partial pooling dominates as $G$ or $p$ grows.} At $G = 3$, M4, $F$-pre-test, and M5 tie closely ($1.006$ in S3), confirming that targeted fixed-effects interactions are fully competitive when $G$ is small. At $G = 15$ and $G = 40$, however, separate OLS ($1.067, 1.147$) and $F$-pre-testing ($1.057, 1.082$) degrade steeply while M5 stays near the oracle noise floor ($1.009, 1.013$ at $p=2$; $1.024$ vs.\ $1.202$ at $p=5, G=15$).
+  \item \textbf{Random-slope SD recovery and boundary singularities.} Across both $p = 2$ and uncorrelated $p = 5$, \texttt{lme4} recovers the true $x_1$ slope SD accurately (S3 $p=2$: $0.398$ vs.\ $0.400$ at $G=3$, $0.258$ vs.\ $0.256$ at $G=15$, $0.241$ vs.\ $0.240$ at $G=40$; $p=5$: $0.391$ and $0.239$). High singularity rates ($84\%$--$99\%$; Figure~\ref{fig:v3-mixed}C) occur because intercept variance (and extra-predictor slope variances in $p=5$) are truly zero, making the population covariance matrix boundary-singular \citep{matuschek2017}; as our RMSE curves prove, boundary singularity is benign for partial-pooling prediction, though fixed-effects interactions remain simpler to interpret when $G \le 4$ \citep{oberpriller2022}.
+\end{itemize}
+
+\paragraph{Minimum subgroup-size rule of thumb.}
+Across the 136 retained S1 baseline settings binned by $\min n_g$, spurious sign-flip risk under separate OLS drops from $66.6\%$ ($\min n_g \in [5,10]$, OOS TPG $= -0.145$) and $13.1\%$ ($[11,25]$) to $3.0\%$ ($[26,50]$) and $0.05\%$ ($[51,100]$; $0\%$ above $100$). Together with the finite-sample HC3 calibration behavior at $N = 300$, we recommend flagging any stratum with $n_g < 50$ as unreliable for standalone subgroup OLS interpretation.

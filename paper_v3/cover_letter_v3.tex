@@ -1,0 +1,38 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.8em}
+
+\begin{document}
+
+\begin{flushright}
+\today
+\end{flushright}
+
+Editor-in-Chief\\
+\emph{The American Statistician}\\
+Statistical Practice Section
+
+\vspace{1em}
+
+Dear Editor,
+
+I am pleased to submit the manuscript ``Auditing Pooled Regression Coefficients Across Subpopulations: A Two-Stage Diagnostic and Partial-Pooling Workflow'' for consideration in the Statistical Practice section of \emph{The American Statistician}.
+
+Applied analysts routinely report a single pooled ordinary least squares (OLS) slope across observed demographic, clinical, or ecological subgroups. Even when fixed-effects, interaction, and mixed-effects models are available, routine reporting still faces three practical pitfalls: naive pooling conflates intercept confounding (Simpson's paradox) with true slope heterogeneity, classical interaction $F$-tests reject trivial slope differences at large $N$ while suffering severe false-positive inflation under heteroscedasticity, and naive stratification overfits small or collinear subgroups.
+
+This paper introduces a transparent two-stage diagnostic workflow that decomposes subgroup departures into Stage~1 intercept confounding ($\hat{\beta}_{\mathrm{FE}} - \hat{\beta}_{\mathrm{pool}}$) and Stage~2 pure within-group slope divergence ($\hat{\beta}_g - \hat{\beta}_{\mathrm{FE}}$). For Stage~2 inference, we pair a fast HC3 heteroscedasticity-robust Rademacher multiplier bootstrap (producing exact correlation-aware simultaneous critical values and adjusted $p$-values across all groups and predictors) with an analyst-chosen practical equivalence margin $\delta$, exact Frisch-Waugh-Lovell (FWL) within-group slope weights, and strictly out-of-sample cross-validation across a five-model ladder. Extensive 500-replication simulations across eight mechanisms (including nonlinear misspecification under covariate shift, tiny slope shifts, fourfold heteroscedasticity, and pure Simpson's paradox), dimensions $p \in \{2,5\}$, collinearity, and disaggregated group counts $G \in \{3,15,40\}$ validate the workflow and quantify when random-slopes partial pooling dominates both pooled and separate regressions. Four contrasting real-data case studies (adult NHANES by survey cycle, Palmer penguins, adult NHANES by age decade with continuous age splines, and the classic $p=9$ diabetes benchmark) demonstrate every regime using a clean, modular R library (\texttt{v3/R/diagnostics.R}).
+
+The manuscript is original, has not been published elsewhere, and is not under consideration by another journal. Author-identified and anonymized copies of both the manuscript and Supplementary Material are included, and all code and simulation outputs are publicly archived for full reproducibility. The author declares no competing interests and received no external funding. Generative AI assistance in programming and editing is disclosed in the manuscript; the author directed the methodology, verified all derivations and outputs, and accepts full responsibility for all claims.
+
+\begin{flushright}
+Sincerely,\\[0.5em]
+Nadjib Tebbal\\
+American University of Beirut, Beirut, Lebanon\\
+ORCID: 0009-0001-0462-1766
+\end{flushright}
+
+\end{document}
