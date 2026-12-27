@@ -1,0 +1,57 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage[authoryear,round]{natbib}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric}
+\PassOptionsToPackage{hyphens}{url}
+\usepackage[breaklinks=true]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\makeatletter
+\def\input@path{{sections/}{paper_v4/sections/}}
+\makeatother
+
+\title{Auditing Pooled Regression Coefficients Across Subpopulations:\\A Symmetric Two-Stage Diagnostic and Partial-Pooling Workflow}
+\author{Anonymous Author(s)}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Applied researchers frequently report a single pooled ordinary least squares (OLS) slope across heterogeneous subpopulations, leaving readers uncertain whether that summary holds within observed strata. Although fixed-effects, interaction, and mixed-effects models are standard remedies, routine practice still faces four gaps: single-stage audits conflate intercept confounding (Simpson's paradox) with true slope heterogeneity, classical $F$-tests fail under heteroscedasticity and large-$N$ trivial shifts, standard HC3 robust Wald tests inflate severely when the number of interaction restrictions $(G-1)p$ is moderate or large while diluting power on sparse rogue strata, and naive stratification overfits small or collinear subgroups. We introduce a symmetric two-stage diagnostic workflow that decomposes subgroup departures into Stage~1 intercept confounding ($\hat{\beta}_{\mathrm{FE}} - \hat{\beta}_{\mathrm{pool}}$) and Stage~2 pure within-group slope divergence ($\hat{\beta}_g - \hat{\beta}_{\mathrm{FE}}$). Both stages pair an HC3 Rademacher multiplier bootstrap (yielding correlation-aware simultaneous critical values and adjusted $p$-values across all strata and predictors) with an analyst-chosen domain equivalence margin $\delta$, exact Frisch-Waugh-Lovell (FWL) within-group slope weights, and strictly out-of-sample stratified cross-validation across a five-model ladder. Across an intensive cloud simulation study totaling 1,248,000 simulated datasets (2,000 replications per cell across ten mechanisms including pure Simpson's paradox, a sparse single rogue stratum, and heavy-tailed skewed non-Gaussian heteroscedastic errors; $p \in \{2, 5, 10\}$; $\rho \in \{0.2, 0.7\}$; and 1,000-replication disaggregated \texttt{lme4} benchmarks across $G \in \{3, 15, 40\}$ with verified Monte Carlo standard errors and cross-run consistency $r > 0.999$), the restricted-residual (M2) wild HC3 multiplier bootstrap holds nominal $0.05$ calibration where classical $F$-tests inflate to $95\%$--$98\%$ and standard HC3 Wald tests inflate to $20\%$--$21\%$, achieves $+11$ to $+22$ percentage points higher power than omnibus tests on sparse rogue strata, defeats large-$N$ over-reaction to tiny effects, and confirms that random-slopes partial pooling beats separate OLS in $94\%$--$100\%$ of replicates for $G \ge 15$. Four contrasting real-data case studies audited with 5,000 bootstrap draws, $50 \times 5$ repeated stratified CV, and $\delta$-sensitivity grids demonstrate every regime using modular, readable R code (\texttt{v4/R/diagnostics.R}).
+\end{abstract}
+
+\noindent\textbf{Keywords:} regression diagnostics; Simpson's paradox; Frisch-Waugh-Lovell weights; wild multiplier bootstrap; partial pooling; statistical practice
+
+\input{01_introduction}
+\input{02_two_stage_framework}
+\input{03_simulation_study}
+\input{04_case_studies}
+\input{05_discussion_conclusion}
+
+\section*{Supplementary Material}
+A companion Supplementary Material document provides finite-sample proofs of the exact FWL weighting identity, Stage~1 and Stage~2 HC3 influence variances, and exact block-GLS HC3 Wald equivalence, along with extended 2,000-replication calibration, $\delta$-sensitivity, and Monte Carlo convergence tables, the all-ages NHANES Regime~4 check, and a concise code walkthrough of the \texttt{v4/R/diagnostics.R} library.
+
+\section*{Data and Code Availability}
+All modular R functions, numbered simulation and case-study scripts, saved 2,000-replication outputs, and manuscript source files are provided in the anonymized supplementary code archive. All four empirical datasets are publicly available through base R (\texttt{datasets::penguins}) and CRAN packages \texttt{NHANES} \citep{nhanes_pkg} and \texttt{lars} \citep{efron2004}.
+
+\bibliographystyle{plainnat}
+\bibliography{references_v4}
+
+\end{document}

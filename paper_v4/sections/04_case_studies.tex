@@ -1,0 +1,67 @@
+\section{Four Contrasting Empirical Case Studies}\label{sec:case-studies}
+
+To demonstrate how the symmetric two-stage workflow distinguishes every regime of Figure~\ref{fig:flowchart} in real observational data, we apply \texttt{pooling\_audit()} ($B = 5{,}000$ Rademacher multiplier draws, restricted M2 residuals as primary default alongside unrestricted M4 and HC3 Wald benchmarks, $\alpha = 0.05$, domain margin $\delta = 0.10$ SD, $50 \times 5$ repeated stratified CV) to four contrasting public datasets (Table~\ref{tab:case-overview}). Across all four primary datasets and the all-ages supplement, every regime classification is \textbf{100\% invariant} across the sensitivity grid $\delta \in \{0.05, 0.10, 0.15, 0.20\}$ SD.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.8pt}
+\caption{Summary of the four empirical case studies audited with \texttt{pooling\_audit()} ($B = 5{,}000$ draws, $50 \times 5$ repeated stratified CV). Stage~1 and Stage~2 report simultaneous HC3 multiplier-bootstrap $p$-values (restricted M2 residuals); HC3 Wald reports Eq.~\eqref{eq:hc3-wald}. Every verdict is invariant across $\delta \in \{0.05, 0.10, 0.15, 0.20\}$. Best CV RMSE per row in bold.}
+\label{tab:case-overview}
+\begin{tabular}{lrrrrrrrrrrr}
+\toprule
+Case Study & $G$ & $N$ & S1 (SD) & $p_{\mathrm{boot}}^{(1)}$ & $T_{\max}^{(2)}$ & $c_{0.05}$ & $p_{\mathrm{boot}}^{(2)}$ & $p_{\mathrm{Wald}}$ & M1 CV & M2 CV & M4 / M5 CV \\
+\midrule
+1. NHANES SurveyYr  & 2 & 5,850 & 0.001 & 0.103  & 1.73 & 2.80 & 0.533  & 0.316 & \textbf{6.086} & 6.087 & 6.092 / n/a \\
+2. Palmer Penguins  & 3 & 342   & 0.788 & 0.0002 & 0.80 & 2.27 & 0.723  & 0.729 & 1.949 & \textbf{0.911} & 0.917 / 0.914 \\
+3. NHANES AgeDecade & 6 & 5,850 & 0.027 & 0.0002 & 5.35 & 3.08 & 0.0002 & $<10^{-19}$ & 6.131 & 6.094 & 6.028 / \textbf{6.022} \\
+4. Diabetes by Sex  & 2 & 442   & 0.049 & 0.0002 & 3.17 & 2.70 & 0.0106 & 0.0031 & 55.46 & 54.64 & \textbf{54.40} / n/a \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Case 1 (Regime 1, Safe to Pool): Adult NHANES by Survey Cycle}
+
+A trustworthy audit must validate pooling when it works. Using complete adult cases ($N = 5{,}850$, ages 20+) from the \texttt{NHANES} package \citep{nhanes_pkg} (which resamples the complex survey to approximate the U.S.\ population), we regress BMI on Gender, Poverty, DirectChol, Pulse, BPSysAve, and a four-degree-of-freedom natural cubic spline in continuous Age, stratified by survey cycle (\texttt{2009\_10}, $n = 2{,}917$; \texttt{2011\_12}, $n = 2{,}933$).
+
+The workflow returns a clean Regime~1 verdict across all $\delta \in \{0.05, \dots, 0.20\}$ (Figure~\ref{fig:surveyyr-diabetes}A): Stage~1 intercept shift is negligible ($0.001$ SD, $Z_{\mathrm{S1}} = 1.64 < c = 1.96$, $p_{\mathrm{boot}}^{(1)} = 0.103$, no sign flip), Stage~2 maximum HC3 $Z$-drift is $1.73$ (well below $c_{0.05} = 2.80$, $p_{\mathrm{boot}}^{(2)} = 0.533$; unrestricted M4 bootstrap gives $1.72, p = 0.537$; HC3 Wald gives $W = 10.44, p = 0.316$), maximum Stage~2 practical drift is $0.027$ SD, and $\mathrm{CSS} = 0.033$. Exact FWL weights ($0.508, 0.492$) align closely with sample shares ($0.499, 0.501$). Held-out $50 \times 5$ CV confirms that separate regressions slightly degrade accuracy ($\mathrm{RMSE}_{\mathrm{M1}} = 6.086$ versus $\mathrm{RMSE}_{\mathrm{M4}} = 6.092$). Notably, the fourth spline basis term has $\mathrm{SSR} = 0$ purely because its pooled estimate ($0.261$) lies near zero, reinforcing that sign flips without statistical and practical drift reflect estimation noise.
+
+\subsection{Case 2 (Regime 2, Pure Simpson's Paradox): Palmer Penguins by Species}
+
+To illustrate Stage~1 intercept confounding without slope heterogeneity, we audit the Palmer Archipelago penguins benchmark \citep{horst2022} (\texttt{datasets::penguins}, $N = 342$ complete cases across Adelie $n = 151$, Chinstrap $n = 68$, and Gentoo $n = 123$), regressing bill depth on bill length across species.
+
+The symmetric two-stage decomposition isolates Simpson's paradox immediately (Figure~\ref{fig:penguins-nhanes}A):
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{Stage~1 (Intercept confounding):} Naive pooled OLS estimates a negative slope ($\hat{\beta}_{\mathrm{pool}} = -0.085$), whereas species fixed effects reverse the sign to positive ($\hat{\beta}_{\mathrm{FE}} = +0.200$): Stage~1 HC3 $Z = 19.76$ ($c_{0.05} = 1.92$, $p_{\mathrm{boot}}^{(1)} = 0.0002$) with a massive $0.788$ SD shift.
+  \item \textbf{Stage~2 (Pure slope stability):} Within species, slopes are fully consistent ($\mathrm{SSR} = 1.000$; restricted Stage~2 $T_{\max}^{(2)} = 0.80 < c_{0.05} = 2.27$, $p_{\mathrm{boot}}^{(2)} = 0.723$; unrestricted $0.78, p = 0.753$; HC3 Wald $W = 0.63, p = 0.729$; $\Delta_2^{\mathrm{prac}} = 0.062$ SD; \texttt{lme4} random-slope SD $= 0.011$).
+  \item \textbf{Held-out prediction and FWL weights:} Adding species intercepts cuts $50 \times 5$ CV RMSE more than in half (from $1.949$ in M1 to $0.911$ in M2), while fitting separate slopes (M4, $0.917$) or random slopes (M5, $0.914$) degrades prediction in every species. Moreover, Supplementary Figure~S1A shows why naive pooled OLS weights fail under Simpson's paradox: Adelie receives an absurd \emph{negative} pooled weight ($-2.852$) alongside $+1.678$ (Chinstrap) and $+2.174$ (Gentoo), whereas exact FWL weights Eq.~\eqref{eq:fwl-weights} are strictly positive ($0.358, 0.252, 0.390$) with zero spillover.
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.99\textwidth]{../v4/results/figures/v4_fig4_penguins_and_nhanes.png}
+  \caption{(A)~Case~2 (Palmer penguins, $N = 342$): naive pooled OLS (dashed black, $-0.085$) suffers classic Simpson's paradox (Stage~1 $Z = 19.8, p < 0.001$), while M2 parallel fixed-effects lines (solid, $+0.200$) eliminate bias and win $50 \times 5$ CV ($p_{\mathrm{boot}}^{(2)} = 0.72$). (B)~Case~3 (adult NHANES, $N = 5{,}850$): BPSysAve slopes decline monotonically across adulthood ($p_{\mathrm{boot}}^{(2)} = 0.0002$); M5 random-slopes BLUPs (blue triangles) track the age gradient while shrinking noisy extremes and winning $50 \times 5$ CV.}
+  \label{fig:penguins-nhanes}
+\end{figure}
+
+\subsection{Case 3 (Regime 3, True Slope Heterogeneity): Adult NHANES by Age Decade}
+
+Restricting the NHANES BMI regression (\texttt{BMI} $\sim$ \texttt{Gender} $+$ \texttt{Poverty} $+$ \texttt{DirectChol} $+$ \texttt{Pulse} $+$ \texttt{BPSysAve}) to adults aged 20+ ($N = 5{,}850$, six decades from 20--29 to 70+, $\min n_g = 471$) avoids pediatric growth confounding in ages 0--19. (Retaining all ages $N = 7{,}116$ cleanly triggers Regime~4 across all $\delta \in \{0.05, \dots, 0.20\}$, with Stage~1 $Z = 27.43, \Delta_1^{\mathrm{prac}} = 0.128$ SD and a \texttt{Poverty} sign flip; Supplementary Material Section~S4.)
+
+Among adults, Stage~1 illustrates why pairing statistical significance with $\delta$ matters even at Stage~1: at $N = 5{,}850$, Stage~1 is statistically nonzero ($Z_{\mathrm{S1}} = 8.01, p_{\mathrm{boot}}^{(1)} = 0.0002$), yet its maximum practical shift is only $0.027$ SD (no sign flip, well below even $\delta = 0.05$). By contrast, Stage~2 detects strong, practically important slope heterogeneity ($T_{\max}^{(2)} = 5.35 > c_{0.05} = 3.08$, $p_{\mathrm{boot}}^{(2)} = 0.0002$; unrestricted $5.63, p = 0.0002$; HC3 Wald $W = 150.39, \mathrm{df} = 25, p = 7.2 \times 10^{-20}$):
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{BPSysAve} drives the divergence ($\hat{\beta}_{\mathrm{FE}} = 0.057$; subgroup slopes fall monotonically from $+0.168$ in 20--29 to $-0.025$ in 70+; Stage~2 HC3 $Z = 5.35$ vs.\ $c_{0.05} = 2.62$, $p_{\mathrm{boot}}^{(2)} = 0.0002$, $\Delta_2^{\mathrm{prac}} = 0.264$ SD, $\mathrm{SSR} = 0.467$, \texttt{lme4} slope SD $= 0.067$; Figure~\ref{fig:penguins-nhanes}B). Adding the \texttt{BPSysAve $\times$ AgeDecade} interaction over a continuous age spline (\texttt{ns(Age, df=4)}) remains strongly significant ($F = 5.01, p = 1.39 \times 10^{-4}$).
+  \item \textbf{DirectChol} is completely stable ($Z = 1.40 < 2.57$, $p_{\mathrm{boot}}^{(2)} = 0.636$, $\Delta_2^{\mathrm{prac}} = 0.063$ SD, $\mathrm{SSR} = 1.000$), and \texttt{lme4} shrinks its random-slope SD cleanly to $0.000$.
+  \item \textbf{Partial pooling wins out of sample:} Repeated $50 \times 5$ CV RMSE improves from $6.131$ (M1) and $6.094$ (M2) to $6.028$ (M4) and reaches its minimum under M5 random-slopes partial pooling ($6.022$). Exact FWL weights (Supplementary Figure~S1B) also expose why naive pooling underweighted young adults: ages 20--29 (19.2\% of sample) received only 4.3\% pooled OLS weight (versus 17.0\% for ages 70+, 8.1\% of sample), whereas M2 restores exact FWL weights (16.5\% for 20--29; 9.4\% for 70+) much closer to sample shares.
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.99\textwidth]{../v4/results/figures/v4_fig5_surveyyr_and_diabetes.png}
+  \caption{(A)~Case~1 (adult NHANES by survey cycle): every predictor sits well below the simultaneous bootstrap critical value $c_{0.05} = 2.80$ ($p_{\mathrm{boot}}^{(2)} = 0.53$). (B)~Case~4 (diabetes, $N = 442, p = 9$, by sex): \texttt{age} crosses $c_{0.05} = 2.70$ with a full sign reversal ($\mathrm{SSR} = 0$), whereas collinear lipids (\texttt{tc}, \texttt{ldl}) produce large raw practical swings that remain safely inside the bootstrap null.}
+  \label{fig:surveyyr-diabetes}
+\end{figure}
+
+\subsection{Case 4 (Moderate-$p$, Collinear Small-$n$ Contrast): Diabetes by Sex}
+
+Auditing the classic diabetes progression dataset \citep{efron2004} ($N = 442$, $p = 9$ predictors) stratified by sex (Female $n = 235$, Male $n = 207$) shows why simultaneous HC3 bootstrap inference and practical drift must be read jointly under collinearity (Figure~\ref{fig:surveyyr-diabetes}B). Stage~1 shift is statistically nonzero ($Z_{\mathrm{S1}} = 4.02, p_{\mathrm{boot}}^{(1)} = 0.0002$) yet practically below even $\delta = 0.05$ ($0.049$ SD, no sign flip). Stage~2 flags significant slope heterogeneity across all three robust tests (restricted $T_{\max}^{(2)} = 3.17 > c_{0.05} = 2.70$, $p_{\mathrm{boot}}^{(2)} = 0.0106$; unrestricted $3.29, p = 0.0074$; HC3 Wald $W = 24.85, p = 0.0031$; $50 \times 5$ CV RMSE drops from $55.46$ in M1 and $54.64$ in M2 to $54.40$ in M4). Crucially, predictor-level simultaneous inference shows that \emph{only} \texttt{age} crosses the simultaneous threshold (pooled $-33.2$ and FE $-10.0$ mask opposing sex-specific slopes of $-154.9$ for females versus $+176.9$ for males; $Z = 3.17$, per-predictor $p_{\mathrm{boot}}^{(2)} = 0.0024$, $\mathrm{SSR} = 0$). By contrast, strongly correlated \texttt{tc} and \texttt{ldl} display large raw practical drifts ($0.427$ and $0.374$ SD), yet their Stage~2 HC3 $Z$-scores ($1.44$ and $1.56$; $p_{\mathrm{boot}}^{(2)} = 0.186, 0.137$) immediately reveal collinearity variance inflation rather than reliable sex differences.

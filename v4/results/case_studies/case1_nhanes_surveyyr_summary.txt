@@ -1,0 +1,31 @@
+======================================================================
+Symmetric Two-Stage Pooling Stability Audit (v4)
+======================================================================
+Formula: BMI ~ Gender + Poverty + DirectChol + Pulse + BPSysAve + ns(Age, df = 4) | Group: SurveyYr (G = 2, N = 5850, min n_g = 2917)
+Stage 1 (Intercept Confounding): max HC3 Z = 1.64 vs c = 1.96 (p = 0.1026) | prac = 0.001 SD | flip = no
+Stage 2 (Pure Slope Drift, restricted): max HC3 Z = 1.73 vs c = 2.80 (p = 0.5333)
+  Practical drift = 0.027 SD (delta = 0.10) | min SSR = 0.000 | CSS = 0.033
+  Omnibus benchmarks: Classical F = 1.19 (p = 0.297) | HC3 Wald = 10.44 (df = 9, p = 0.316)
+Stratified CV RMSE: M1 = 6.086 | M2 = 6.087 | M4 = 6.092 | M5 = n/a
+Verdict: Regime 1 (Pooling well-supported): M1 pooled OLS adequate
+
+             term pooled_est fe_est stage1_z_hc3 stage1_prac ssr z_stage2_hc3
+       Gendermale     -1.656 -1.655        1.642       0.000   1        0.200
+          Poverty     -0.164 -0.165        1.642       0.000   1        1.473
+       DirectChol     -6.087 -6.089        1.642       0.000   1        0.680
+            Pulse      0.059  0.059        1.642       0.000   1        0.706
+         BPSysAve      0.057  0.057        1.642       0.001   1        0.502
+ ns(Age, df = 4)1      2.625  2.607        1.642       0.001   1        1.551
+ ns(Age, df = 4)2      2.947  2.967        1.642       0.001   1        1.445
+ ns(Age, df = 4)3      6.240  6.233        1.642       0.000   1        0.866
+ ns(Age, df = 4)4      0.261  0.241        1.642       0.001   0        1.727
+ boot_crit boot_pval stage2_prac mixed_slope_sd
+     1.972     0.884       0.003             NA
+     2.014     0.154       0.018             NA
+     1.985     0.533       0.010             NA
+     2.024     0.519       0.010             NA
+     1.990     0.653       0.007             NA
+     2.015     0.142       0.023             NA
+     2.054     0.168       0.023             NA
+     1.985     0.405       0.014             NA
+     1.962     0.086       0.027             NA

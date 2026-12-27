@@ -1,0 +1,237 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage[authoryear,round]{natbib}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{listings}
+\PassOptionsToPackage{hyphens}{url}
+\usepackage[breaklinks=true]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{gray!5}
+}
+
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\theequation}{S\arabic{equation}}
+
+\title{Supplementary Material for\\``Auditing Pooled Regression Coefficients Across Subpopulations:\\A Symmetric Two-Stage Diagnostic and Partial-Pooling Workflow''}
+\author{Nadjib Tebbal\\American University of Beirut, Beirut, Lebanon}
+\date{}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\vspace{1em}
+
+\section{Finite-Sample Mathematical Derivations}\label{sec:s1-proofs}
+
+\subsection{Exact Frisch-Waugh-Lovell (FWL) Slope-Weighting Identity}
+
+Let $\tilde{\mathbf{X}}_g = (\mathbf{I}_{n_g} - n_g^{-1}\mathbf{1}\mathbf{1}^\top)\mathbf{X}_{g,\mathrm{slopes}} \in \mathbb{R}^{n_g \times p}$ and $\tilde{y}_g = (\mathbf{I}_{n_g} - n_g^{-1}\mathbf{1}\mathbf{1}^\top)y_g \in \mathbb{R}^{n_g}$ denote within-group mean-centered predictors and responses in subgroup $g \in \{1,\dots,G\}$. Set $\mathbf{S}_{xx,g} = \tilde{\mathbf{X}}_g^\top \tilde{\mathbf{X}}_g$ and $\mathbf{S}_{xx} = \sum_{g=1}^G \mathbf{S}_{xx,g}$. By the Frisch-Waugh-Lovell theorem, $\mathbf{S}_{xx,g}\hat{\beta}_g = \tilde{\mathbf{X}}_g^\top \tilde{y}_g$, while the M2 group fixed-effects slope vector satisfies
+\begin{equation}\label{eq:s-fwl}
+\hat{\beta}_{\mathrm{FE}}
+= \mathbf{S}_{xx}^{-1} \sum_{g=1}^{G} \tilde{\mathbf{X}}_g^\top \tilde{y}_g
+= \mathbf{S}_{xx}^{-1} \sum_{g=1}^{G} \mathbf{S}_{xx,g} \hat{\beta}_g
+= \sum_{g=1}^{G} \mathbf{W}_g^{\mathrm{FE}} \hat{\beta}_g,
+\qquad \mathbf{W}_g^{\mathrm{FE}} = \mathbf{S}_{xx}^{-1}\mathbf{S}_{xx,g}.
+\end{equation}
+Since $\sum_{g=1}^G \mathbf{W}_g^{\mathrm{FE}} = \mathbf{I}_p$ and group intercepts $\alpha_g$ vanish identically from $\tilde{y}_g$, M2 guarantees zero intercept spillover \citep{gibbons2019}.
+
+\subsection{Stage 1 and Stage 2 HC3 Influence Variances and Block-GLS HC3 Wald Equivalence}
+
+Under common intercepts and slopes, $\hat{\beta}_{\mathrm{FE}} - \hat{\beta}_{\mathrm{pool}} = \sum_{i=1}^N (\mathbf{S}_{xx}^{-1}\tilde{x}_{i,g(i)} - [(\mathbf{X}^\top \mathbf{X})^{-1}x_i]_{\text{slopes}})\varepsilon_i$, giving exact HC3 variance $\sum_{i=1}^N (\psi_{i,j}^{(1)})^2$ with M2 HC3 residuals $\tilde{e}_i / (1 - h_{ii}^{\mathrm{M2}})$. For Stage~2, under common slopes, $\hat{\beta}_g - \hat{\beta}_{\mathrm{FE}} = \mathbf{S}_{xx,g}^{-1}\tilde{\mathbf{X}}_g^\top \varepsilon_g - \mathbf{S}_{xx}^{-1}\sum_h \tilde{\mathbf{X}}_h^\top \varepsilon_h$, yielding homoscedastic variance $\sigma^2(\mathbf{S}_{xx,g}^{-1} - \mathbf{S}_{xx}^{-1})$ \citep{hausman1978} and HC3 variance
+\begin{equation}\label{eq:s-stage2-hc3}
+\widehat{\operatorname{Var}}_{\mathrm{HC3}}\!\left(\hat{\beta}_g - \hat{\beta}_{\mathrm{FE}}\right)
+= \sum_{i \in g} (\psi_{i,g} - \psi_{i,\mathrm{FE}})(\psi_{i,g} - \psi_{i,\mathrm{FE}})^\top
++ \sum_{i \notin g} \psi_{i,\mathrm{FE}}\psi_{i,\mathrm{FE}}^\top,
+\end{equation}
+using either restricted M2 residuals $r_i^{\mathrm{res}} = \tilde{e}_i / (1 - h_{ii}^{\mathrm{M2}})$ \citep{cameron2008} or unconstrained M4 residuals $r_i^{\mathrm{unres}} = \hat{e}_{i,g}/(1 - h_{ii,g})$ \citep{long2000}. Multiplying by independent Rademacher signs $v_i^{(b)} \in \{-1,+1\}$ preserves exact cross-group and cross-predictor covariance simultaneously \citep{chernozhukov2013}.
+
+Finally, for the HC3 robust Wald test of $H_0^{(2)}: \beta_1 = \dots = \beta_G$, subgroup estimators $\hat{\beta}_g$ are independent across $g$ with unconstrained HC3 covariance blocks $\hat{\mathbf{V}}_g = \sum_{i \in g}\psi_{i,g}^{\mathrm{unres}}(\psi_{i,g}^{\mathrm{unres}})^\top$. For any full-rank $(G-1)p \times Gp$ contrast matrix $\mathbf{C}$ with $\mathbf{C}(\mathbf{1}_G \otimes \mathbf{I}_p) = \mathbf{0}$, standard weighted least squares projection proves the exact algebraic identity
+\begin{equation}\label{eq:s-wald}
+(\mathbf{C}\hat{\beta})^\top (\mathbf{C}\hat{\mathbf{V}}\mathbf{C}^\top)^{-1}(\mathbf{C}\hat{\beta})
+= \min_{\beta \in \mathbb{R}^p} \sum_{g=1}^G (\hat{\beta}_g - \beta)^\top \hat{\mathbf{V}}_g^{-1}(\hat{\beta}_g - \beta)
+= \sum_{g=1}^G (\hat{\beta}_g - \hat{\beta}_{\mathrm{GLS}})^\top \hat{\mathbf{V}}_g^{-1}(\hat{\beta}_g - \hat{\beta}_{\mathrm{GLS}}),
+\end{equation}
+verified to machine precision ($< 10^{-13}$) in \texttt{v4/scripts/00\_test\_v4\_library.R}.
+
+\section{Exact FWL Weights and Monte Carlo Convergence Verification}\label{sec:s2-figs}
+
+Figure~\ref{fig:s-fwl} contrasts exact FWL within-group weights (M2) against naive pooled OLS weights (M1) in Palmer penguins and adult NHANES. Figure~\ref{fig:s-conv} documents sequential Monte Carlo convergence across all 480 Suite~1 cells ($R = 500 \to 1{,}000 \to 2{,}000$, median shift $0.0020$) and independent cross-run replication consistency across 320 matched cells between v3 ($R = 500$, seed 2027) and v4 ($R = 2{,}000$, seed 2028; $r = 0.99931$, and $r = 0.99992$ on 78 matched balanced mixed cells).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{../v4/results/figures/v4_supp_fig1_fwl_weights.png}
+  \caption{Subgroup sample share, exact FWL within-group weight (M2), and naive pooled OLS weight (M1) in (A)~Palmer penguins and (B)~adult NHANES.}
+  \label{fig:s-fwl}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{../v4/results/figures/v4_supp_fig2_mc_convergence.png}
+  \caption{(A)~Sequential Monte Carlo convergence across all 480 Suite~1 cells ($R = 500 \to 1{,}000 \to 2{,}000$). (B)~Independent cross-run replication consistency across 320 matched cells ($r = 0.99931$).}
+  \label{fig:s-conv}
+\end{figure}
+
+\section{Extended 2,000-Replication Tables (S6, S7, S10, $\delta$-Sensitivity)}\label{sec:s3-sim}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Scenarios~S7 (4$\times$ heteroscedastic Gaussian) and S10 (heavy-tailed $t_3$ + skewed $\chi^2_3$ + 4$\times$ heteroscedastic) across $N \in \{300, 3{,}000, 30{,}000\}$ and balance ($p = 2$, 2,000 reps per cell averaged across $G \in \{2, 3, 5, 15\}$).}
+\label{tab:s-v4-s7s10}
+\begin{tabular}{llrrrrr}
+\toprule
+Scenario & Pattern & Total $N$ & Classical $F$ & HC3 Wald & Boot (M4) & Boot (M2) \\
+\midrule
+S7: Heterosc.  & Balanced & 300    & 0.069 & 0.089 & 0.114 & \textbf{0.036} \\
+S7: Heterosc.  & Balanced & 3,000  & 0.064 & 0.054 & 0.055 & \textbf{0.048} \\
+S7: Heterosc.  & Balanced & 30,000 & 0.068 & 0.047 & 0.050 & \textbf{0.048} \\
+S7: Heterosc.  & Strong   & 300    & 0.337 & 0.112 & 0.131 & \textbf{0.039} \\
+S7: Heterosc.  & Strong   & 3,000  & 0.315 & 0.055 & 0.056 & \textbf{0.042} \\
+S7: Heterosc.  & Strong   & 30,000 & 0.317 & 0.053 & 0.057 & \textbf{0.056} \\
+\midrule
+S10: Skew/$t_3$& Balanced & 300    & 0.080 & 0.064 & 0.088 & \textbf{0.034} \\
+S10: Skew/$t_3$& Balanced & 3,000  & 0.070 & 0.050 & 0.052 & \textbf{0.046} \\
+S10: Skew/$t_3$& Balanced & 30,000 & 0.065 & 0.049 & 0.049 & \textbf{0.048} \\
+S10: Skew/$t_3$& Strong   & 300    & 0.327 & 0.088 & 0.109 & \textbf{0.038} \\
+S10: Skew/$t_3$& Strong   & 3,000  & 0.315 & 0.058 & 0.064 & \textbf{0.055} \\
+S10: Skew/$t_3$& Strong   & 30,000 & 0.316 & 0.045 & 0.047 & \textbf{0.046} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Scenario~S6 (tiny slope heterogeneity, 10$\times$ smaller than S3; $p = 2$, 2,000 reps per cell) across $N$ and domain equivalence margin $\delta \in \{0.05, 0.10, 0.15, 0.20\}$ SD.}
+\label{tab:s-v4-s6}
+\begin{tabular}{rrrrrrrrrr}
+\toprule
+Total $N$ & $F$-test & HC3 Wald & Boot (M2) & S2 (SD) & TPG$_{\mathrm{M2}}$ & Flag (0.05) & Flag (0.10) & Flag (0.15) & Flag (0.20) \\
+\midrule
+300    & 0.065 & 0.107 & 0.052 & 0.294 & $-0.0313$ & 0.052 & 0.051 & 0.038 & 0.024 \\
+3,000  & 0.237 & 0.242 & 0.230 & 0.085 & $-0.0019$ & 0.164 & 0.030 & 0.016 & 0.006 \\
+30,000 & 0.877 & 0.879 & 0.807 & 0.045 & $+0.0004$ & 0.162 & 0.011 & 0.001 & 0.0002 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Margin $\delta$-sensitivity across core mechanisms ($p = 2, N = 3{,}000$, strong imbalance, 2,000 reps per cell): Stage~2 Regime~3/4 alarm rate under $\delta \in \{0.05, 0.10, 0.15, 0.20\}$ SD.}
+\label{tab:s-v4-delta}
+\begin{tabular}{lrrrrr}
+\toprule
+Scenario & Boot (M2) raw & Flag ($\delta{=}0.05$) & Flag ($\delta{=}0.10$) & Flag ($\delta{=}0.15$) & Flag ($\delta{=}0.20$) \\
+\midrule
+S1: Null      & 0.050 & 0.042 & 0.020 & 0.013 & 0.008 \\
+S8: Simpson   & 0.049 & 0.040 & 0.019 & 0.012 & 0.008 \\
+S7: Heterosc. & 0.042 & 0.042 & 0.028 & 0.020 & 0.013 \\
+S6: Tiny het. & 0.212 & 0.183 & 0.038 & 0.016 & 0.009 \\
+S3: Slope het.& 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+S5: Nonlinear & 0.983 & 0.983 & 0.983 & 0.983 & 0.983 \\
+S9: Rogue     & 1.000 & 1.000 & 1.000 & 1.000 & 0.999 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{All-Ages NHANES Regime 4 Sensitivity and Diabetes Full Audit}\label{sec:s4-emp}
+
+Retaining children and adolescents alongside adults ($N = 7{,}116, G = 8$) cleanly triggers \textbf{Regime~4} across every margin $\delta \in \{0.05, 0.10, 0.15, 0.20\}$: Stage~1 HC3 $Z = 27.43$ ($p_{\mathrm{boot}}^{(1)} = 0.0002$, shift $= 0.128$ SD, \texttt{Poverty} flips $+0.002 \to -0.176$) and Stage~2 $T_{\max}^{(2)} = 6.38 > c_{0.05} = 3.17$ ($p_{\mathrm{boot}}^{(2)} = 0.0002$, HC3 Wald $W = 323.42, p = 2.1 \times 10^{-48}$). Adding age-decade intercepts eliminates 96\% of the extreme pediatric error in ages 0--9 (dropping $50 \times 5$ CV RMSE from $7.777$ to $3.446$; Table~\ref{tab:s-allages-v4}).
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{All-ages NHANES Regime~4 sensitivity check ($N = 7{,}116, G = 8$): exact FWL weights and repeated $50 \times 5$ stratified CV RMSE.}
+\label{tab:s-allages-v4}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Age decade & $n_g$ & Share & FWL wt. & Pooled wt. & M1 CV & M2 CV & M4 CV & M5 CV \\
+\midrule
+0--9   & 186   & 0.026 & 0.022 & 0.017 & 7.777 & 3.446 & 3.297 & 3.424 \\
+10--19 & 1,080 & 0.152 & 0.131 & 0.037 & 6.265 & 5.450 & 5.179 & 5.177 \\
+20--29 & 1,126 & 0.158 & 0.138 & 0.054 & 6.226 & 6.253 & 6.185 & 6.188 \\
+30--39 & 1,138 & 0.160 & 0.151 & 0.109 & 6.544 & 6.339 & 6.262 & 6.259 \\
+40--49 & 1,217 & 0.171 & 0.186 & 0.188 & 5.970 & 5.856 & 5.839 & 5.839 \\
+50--59 & 1,116 & 0.157 & 0.167 & 0.235 & 6.056 & 5.842 & 5.841 & 5.835 \\
+60--69 & 782   & 0.110 & 0.124 & 0.205 & 6.510 & 6.172 & 6.066 & 6.055 \\
+70+    & 471   & 0.066 & 0.080 & 0.154 & 6.584 & 6.183 & 5.971 & 5.951 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Full predictor-level two-stage audit for the classic diabetes dataset \citep{efron2004} ($N = 442, p = 9$) stratified by sex ($B = 5{,}000$, restricted M2 global $c_{0.05} = 2.70, p_{\mathrm{boot}}^{(2)} = 0.0106$).}
+\label{tab:s-diab-v4}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Predictor & M1 est. & M2 FE est. & S1 (SD) & SSR & $Z_{\mathrm{HC3}}$ & $c_{0.05,j}$ & $p_{\mathrm{boot},j}$ & S2 (SD) \\
+\midrule
+\texttt{age} & $-33.18$  & $-10.01$  & 0.014 & 0.00 & 3.17 & 2.08 & 0.0024 & 0.115 \\
+\texttt{bmi} & $+557.06$ & $+519.84$ & 0.023 & 1.00 & 1.92 & 2.01 & 0.0628 & 0.080 \\
+\texttt{map} & $+276.09$ & $+324.39$ & 0.030 & 1.00 & 0.83 & 2.03 & 0.4731 & 0.040 \\
+\texttt{tc}  & $-712.81$ & $-792.18$ & 0.049 & 1.00 & 1.44 & 2.04 & 0.1860 & 0.427 \\
+\texttt{ldl} & $+420.57$ & $+476.75$ & 0.035 & 1.00 & 1.56 & 2.00 & 0.1370 & 0.374 \\
+\texttt{hdl} & $+139.51$ & $+101.05$ & 0.024 & 1.00 & 1.12 & 2.08 & 0.3567 & 0.144 \\
+\texttt{tch} & $+126.28$ & $+177.06$ & 0.031 & 1.00 & 0.66 & 2.15 & 0.6591 & 0.079 \\
+\texttt{ltg} & $+756.37$ & $+751.28$ & 0.003 & 1.00 & 1.37 & 2.04 & 0.1994 & 0.157 \\
+\texttt{glu} & $+48.92$  & $+67.63$  & 0.012 & 1.00 & 1.00 & 2.02 & 0.3851 & 0.039 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Modular Software Guide: \texttt{v4/R/diagnostics.R}}\label{sec:s5-code}
+
+The companion R library provides eight short, documented helpers orchestrated by the top-level \texttt{pooling\_audit()} function:
+\begin{itemize}[leftmargin=*, itemsep=1pt]
+  \item \texttt{prepare\_audit\_data()}: complete-case cleanup and factor alignment;
+  \item \texttt{fit\_model\_ladder()}: fits M1--M5 and the nested M2-versus-M3 $F$-test;
+  \item \texttt{compute\_hc3\_wald\_test()}: exact $O(G p^3)$ block-GLS HC3 robust Wald test Eq.~\eqref{eq:s-wald};
+  \item \texttt{compute\_two\_stage\_audit()}: symmetric Stage~1 and Stage~2 HC3 simultaneous Rademacher multiplier bootstraps (restricted M2 default or unrestricted M4);
+  \item \texttt{compute\_pooling\_weights()}: exact FWL weights Eq.~\eqref{eq:s-fwl}, pooled weights, and spillover norm;
+  \item \texttt{compute\_stratified\_cv()}: repeated stratified $K$-fold cross-validation across M1, M2, M4, and M5;
+  \item \texttt{classify\_audit\_outcome()} and \texttt{audit\_delta\_sensitivity()}: regime verdict and $\delta$-sensitivity table.
+\end{itemize}
+
+\begin{lstlisting}[language=R]
+source("v4/R/diagnostics.R")
+
+peng <- na.omit(datasets::penguins[, c("bill_dep", "bill_len", "species")])
+aud <- pooling_audit(bill_dep ~ bill_len, data = peng, group = "species",
+                     delta = 0.10, n_boot = 5000, cv_repeats = 50)
+print(aud)
+audit_delta_sensitivity(aud, deltas = c(0.05, 0.10, 0.15, 0.20))
+plot(aud, term = "bill_len")
+\end{lstlisting}
+
+\bibliographystyle{plainnat}
+\bibliography{references_v4}
+
+\end{document}

@@ -1,0 +1,23 @@
+======================================================================
+Symmetric Two-Stage Pooling Stability Audit (v4)
+======================================================================
+Formula: BMI ~ Gender + Poverty + DirectChol + Pulse + BPSysAve | Group: AgeDecade (G = 8, N = 7116, min n_g = 186)
+Stage 1 (Intercept Confounding): max HC3 Z = 27.43 vs c = 2.43 (p = 0.0002) | prac = 0.128 SD | flip = YES
+Stage 2 (Pure Slope Drift, restricted): max HC3 Z = 6.38 vs c = 3.17 (p = 0.0002)
+  Practical drift = 0.296 SD (delta = 0.10) | min SSR = 0.571 | CSS = 0.358
+  Omnibus benchmarks: Classical F = 8.96 (p = 2.59e-45) | HC3 Wald = 323.42 (df = 35, p = 2.13e-48)
+Stratified CV RMSE: M1 = 6.492 | M2 = 5.693 | M4 = 5.580 | M5 = 5.591
+Verdict: Regime 4 (Combined confounding + slope drift): Check nonlinearity, then fit M5 or interactions
+
+       term pooled_est fe_est stage1_z_hc3 stage1_prac   ssr z_stage2_hc3
+ Gendermale     -2.065 -1.639       22.252       0.030 1.000        3.142
+    Poverty      0.002 -0.176       17.800       0.042 0.750        2.711
+ DirectChol     -6.095 -6.138        2.440       0.002 1.000        4.243
+      Pulse      0.003  0.038       27.430       0.060 0.750        5.391
+   BPSysAve      0.126  0.071       22.218       0.128 0.571        6.384
+ boot_crit boot_pval stage2_prac mixed_slope_sd
+     2.698     0.013       0.097          0.394
+     2.733     0.052       0.064          0.128
+     2.663     0.000       0.188          0.354
+     2.683     0.000       0.135          0.046
+     2.735     0.000       0.296          0.074

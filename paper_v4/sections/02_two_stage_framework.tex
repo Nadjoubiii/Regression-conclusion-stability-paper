@@ -1,0 +1,117 @@
+\section{Symmetric Two-Stage Diagnostic Framework and Workflow}\label{sec:framework}
+
+Let $Y \in \mathbb{R}$ denote the response, $X \in \mathbb{R}^p$ the predictors, and $g \in \{1,\dots,G\}$ an observed subgroup indicator with sample sizes $n_g$ and $\sum_{g=1}^G n_g = N$. Write $\mathbf{X}_g \in \mathbb{R}^{n_g \times (p+1)}$ for the subgroup design matrix (including an intercept) and $\tilde{\mathbf{X}}_g \in \mathbb{R}^{n_g \times p}$ for the within-group mean-centered predictor matrix, with $\mathbf{S}_{xx,g} = \tilde{\mathbf{X}}_g^\top \tilde{\mathbf{X}}_g$ and $\mathbf{S}_{xx} = \sum_{g=1}^G \mathbf{S}_{xx,g}$.
+
+\subsection{The Five-Model Comparison Ladder}
+
+Every audit evaluates five standard specifications plus a pre-testing benchmark:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{M1 (Pooled OLS):} $Y = \beta_0 + X^\top \beta + \varepsilon$, yielding $\hat{\beta}_{\mathrm{pool}}$.
+  \item \textbf{M2 (Group Fixed Effects):} $Y = \alpha_g + X^\top \beta + \varepsilon$ (or a continuous spline main effect when groups discretize a continuous variable such as age), yielding the within-group common-slope estimator $\hat{\beta}_{\mathrm{FE}}$.
+  \item \textbf{M3 (Interaction OLS):} $Y = \alpha_g + X^\top \beta_g + \varepsilon$, supplying the classical nested-model $F$-test comparing M2 against M3 at $\alpha = 0.05$.
+  \item \textbf{M4 (Separate Subgroup OLS):} separate OLS regressions within each subgroup $g$, whose slopes $\hat{\beta}_g$ and residual sum of squares match M3 identically while exposing subgroup uncertainty and out-of-sample variance.
+  \item \textbf{M5 (Random-Slopes Mixed Model):} $Y_{ig} = (\beta_0 + u_{0g}) + X_{ig}^\top (\beta + u_g) + \varepsilon_{ig}$ fitted via REML in \texttt{lme4::lmer} \citep{bates2015}, using uncorrelated random slopes (\texttt{||}) when $p > 2$ to prevent covariance overparameterization \citep{matuschek2017}.
+  \item \textbf{$F$-Pre-Test Strategy:} selects M4 when the M2-versus-M3 $F$-test rejects at $\alpha = 0.05$ and M2 otherwise.
+\end{itemize}
+
+\subsection{Stage 1 vs.\ Stage 2 Decomposition and Exact FWL Weights}
+
+Comparing subgroup slopes $\hat{\beta}_g$ directly against $\hat{\beta}_{\mathrm{pool}}$ conflates two mathematically distinct mechanisms. We decompose every subgroup departure cleanly into two additive stages:
+\begin{equation}\label{eq:two-stage}
+\hat{\beta}_g - \hat{\beta}_{\mathrm{pool}}
+= \underbrace{\left(\hat{\beta}_{\mathrm{FE}} - \hat{\beta}_{\mathrm{pool}}\right)}_{\text{Stage 1: Intercept confounding}}
++ \underbrace{\left(\hat{\beta}_g - \hat{\beta}_{\mathrm{FE}}\right)}_{\text{Stage 2: Pure slope divergence}}.
+\end{equation}
+
+\paragraph{Exact Frisch-Waugh-Lovell (FWL) within-group slope weights.}
+By the Frisch-Waugh-Lovell theorem \citep{gibbons2019} (proved in Supplementary Material Section~S1), the Stage~1-adjusted fixed-effects estimator is an \emph{exact} matrix-weighted average of the subgroup OLS slopes with zero intercept spillover:
+\begin{equation}\label{eq:fwl-weights}
+\hat{\beta}_{\mathrm{FE}} = \sum_{g=1}^{G} \mathbf{W}_g^{\mathrm{FE}} \hat{\beta}_g,
+\qquad
+\mathbf{W}_g^{\mathrm{FE}} = \mathbf{S}_{xx}^{-1}\mathbf{S}_{xx,g},
+\qquad
+\sum_{g=1}^{G} \mathbf{W}_g^{\mathrm{FE}} = \mathbf{I}_p.
+\end{equation}
+For $p = 1$, each weight $w_g^{\mathrm{FE}} = S_{xx,g} / S_{xx}$ is strictly positive and proportional to subgroup predictor variance rather than sample size $n_g$. For $p > 1$, we report both the diagonal weight $\bar{w}_g^{\mathrm{FE}} = p^{-1}\operatorname{tr}(\mathbf{W}_g^{\mathrm{FE}})$ and the off-diagonal spillover norm $\|\mathbf{W}_g^{\mathrm{FE}} - \operatorname{diag}(\mathbf{W}_g^{\mathrm{FE}})\|_F$. By contrast, naive pooled OLS weights $\mathbf{W}_g^{\mathrm{pool}} = (\mathbf{X}^\top \mathbf{X})^{-1}(\mathbf{X}_g^\top \mathbf{X}_g)$ mix between-group mean shifts with within-group slopes and can turn strongly negative under Simpson's paradox (Section~\ref{sec:case-studies}).
+
+\subsection{Symmetric HC3 Simultaneous Multiplier Bootstrap and HC3 Wald Benchmark}
+
+Both Stage~1 ($H_0^{(1)}: \beta_{\mathrm{FE}} - \beta_{\mathrm{pool}} = 0$) and Stage~2 ($H_0^{(2)}: \beta_1 = \dots = \beta_G$) admit exact observation-level HC3 influence representations.
+
+\paragraph{Stage 1 HC3 simultaneous inference.}
+Let $\tilde{e}_i = y_i - \hat{\alpha}_{g(i)} - x_i^\top \hat{\beta}_{\mathrm{FE}}$ denote the M2 fixed-effects residual with exact leverage $h_{ii}^{\mathrm{M2}} = n_{g(i)}^{-1} + \tilde{x}_{i,g(i)}^\top \mathbf{S}_{xx}^{-1}\tilde{x}_{i,g(i)}$, and set $\tilde{e}_i^{\mathrm{HC3}} = \tilde{e}_i / (1 - h_{ii}^{\mathrm{M2}})$. Under common intercepts and slopes, $\hat{\beta}_{\mathrm{FE}} - \hat{\beta}_{\mathrm{pool}}$ has exact observation-level influence difference
+\[
+\psi_i^{(1)} = \left(\mathbf{S}_{xx}^{-1}\tilde{x}_{i,g(i)} - \left[(\mathbf{X}^\top \mathbf{X})^{-1} x_i\right]_{\text{slopes}}\right) \tilde{e}_i^{\mathrm{HC3}},
+\qquad
+\widehat{\mathrm{SE}}_{\mathrm{HC3}}\!\left(\hat{\beta}_{j,\mathrm{FE}} - \hat{\beta}_{j,\mathrm{pool}}\right) = \sqrt{\sum_{i=1}^N \left(\psi_{i,j}^{(1)}\right)^2}.
+\]
+Multiplying $\psi_i^{(1)}$ by independent Rademacher signs $v_i^{(b)} \in \{-1, +1\}$ ($b = 1,\dots,B$) calibrates $T_{\max}^{(1)} = \max_j |\hat{\beta}_{j,\mathrm{FE}} - \hat{\beta}_{j,\mathrm{pool}}| / \widehat{\mathrm{SE}}_{\mathrm{HC3}}(\hat{\beta}_{j,\mathrm{FE}} - \hat{\beta}_{j,\mathrm{pool}})$ simultaneously across all $p$ predictors, yielding $p_{\mathrm{boot}}^{(1)}$. Pairing $p_{\mathrm{boot}}^{(1)} < \alpha$ with $\Delta_{1,j}^{\mathrm{prac}} = |\hat{\beta}_{j,\mathrm{FE}} - \hat{\beta}_{j,\mathrm{pool}}| s_{X_j}/s_Y \ge \delta$ or a sign reversal prevents near-zero sampling noise from triggering spurious Stage~1 sign flips.
+
+\paragraph{Stage 2 HC3 simultaneous inference: restricted (M2) vs.\ unrestricted (M4) residuals.}
+Under common slopes ($\beta_1 = \dots = \beta_G$) and homoscedastic errors, $\operatorname{Var}(\hat{\beta}_g - \hat{\beta}_{\mathrm{FE}} \mid \mathbf{X}) = \sigma^2(\mathbf{S}_{xx,g}^{-1} - \mathbf{S}_{xx}^{-1})$ \citep{hausman1978}. For arbitrary subgroup heteroscedasticity, write the observation-level influence vectors for $i \in g$ as
+\[
+\psi_{i,g} = \left[(\mathbf{X}_g^\top \mathbf{X}_g)^{-1} x_i\right]_{\text{slopes}} r_i,
+\qquad
+\psi_{i,\mathrm{FE}} = \mathbf{S}_{xx}^{-1} \tilde{x}_{i,g} r_i,
+\]
+where $r_i$ is either the \textbf{restricted (M2 null-imposed)} HC3 residual $r_i^{\mathrm{res}} = \tilde{e}_i / (1 - h_{ii}^{\mathrm{M2}})$ \citep{cameron2008} or the \textbf{unrestricted (M4 subgroup)} HC3 residual $r_i^{\mathrm{unres}} = \hat{e}_{i,g} / (1 - h_{ii,g})$ \citep{long2000}. Independence across observations gives the exact HC3 variance
+\begin{equation}\label{eq:hc3-stage2}
+\widehat{\operatorname{Var}}_{\mathrm{HC3}}\!\left(\hat{\beta}_{j,g} - \hat{\beta}_{j,\mathrm{FE}}\right)
+= \sum_{i \in g} (\psi_{i,g,j} - \psi_{i,\mathrm{FE},j})^2
++ \sum_{i \notin g} \psi_{i,\mathrm{FE},j}^2,
+\end{equation}
+defining $Z_{j,g}^{\mathrm{HC3}} = (\hat{\beta}_{j,g} - \hat{\beta}_{j,\mathrm{FE}}) / \widehat{\mathrm{SE}}_{\mathrm{HC3}}(\hat{\beta}_{j,g} - \hat{\beta}_{j,\mathrm{FE}})$ and $T_{\max}^{(2)} = \max_{j,g} |Z_{j,g}^{\mathrm{HC3}}|$. Using Rademacher multipliers $v_i^{(b)} \in \{-1,+1\}$ \citep{chernozhukov2013}, we draw
+\begin{equation}\label{eq:mult-boot}
+T_{\max}^{(2,b)} = \max_{j \in \{1,\dots,p\},\; g \in \{1,\dots,G\}}
+\frac{\left|\sum_{i \in g} v_i^{(b)} \psi_{i,g,j} - \sum_{i=1}^N v_i^{(b)} \psi_{i,\mathrm{FE},j}\right|}
+{\widehat{\mathrm{SE}}_{\mathrm{HC3}}\!\left(\hat{\beta}_{j,g} - \hat{\beta}_{j,\mathrm{FE}}\right)},
+\end{equation}
+yielding exact correlation-aware simultaneous critical values $c_{\alpha}$ and adjusted $p$-values $p_{\mathrm{boot}}^{(2)}$ globally and per predictor.
+
+Crucially, restricted M2 residuals ($r_i^{\mathrm{res}}$) rely on $N - G - p$ residual degrees of freedom rather than $n_g - p - 1$, acting like a finite-sample score test that avoids the small-$n_g$ leverage explosion and $t$-tail anti-conservatism of unrestricted M4 residuals ($r_i^{\mathrm{unres}}$) when $n_g$ is small or $p$ is moderate. Conversely, $r_i^{\mathrm{unres}}$ can provide slightly higher power against dense collinear alternatives when every stratum is large ($n_g \ge 50$). Our simulations in Section~\ref{sec:sim} quantify this exact tradeoff alongside a third heteroscedasticity-robust competitor: the \textbf{exact block-GLS HC3 Wald test} \citep{white1980,long2000}. Because subgroup OLS vectors $\hat{\beta}_g$ are independent with unconstrained HC3 covariance matrices $\hat{\mathbf{V}}_g = \sum_{i \in g} \psi_{i,g}^{\mathrm{unres}}(\psi_{i,g}^{\mathrm{unres}})^\top$, the exact Wald statistic for $H_0^{(2)}: \beta_1 = \dots = \beta_G$ simplifies in $O(G p^3)$ time to
+\begin{equation}\label{eq:hc3-wald}
+W_{\mathrm{HC3}} = \sum_{g=1}^{G} (\hat{\beta}_g - \hat{\beta}_{\mathrm{GLS}})^\top \hat{\mathbf{V}}_g^{-1} (\hat{\beta}_g - \hat{\beta}_{\mathrm{GLS}})
+\;\overset{d}{\longrightarrow}\; \chi^2_{(G-1)p},
+\qquad
+\hat{\beta}_{\mathrm{GLS}} = \left(\sum_{g=1}^G \hat{\mathbf{V}}_g^{-1}\right)^{-1} \sum_{g=1}^G \hat{\mathbf{V}}_g^{-1}\hat{\beta}_g.
+\end{equation}
+As Section~\ref{sec:sim} confirms, $W_{\mathrm{HC3}}$ suffers severe finite-sample size distortion when $(G-1)p$ is moderate or large and dilutes power under sparse single-subgroup heterogeneity, whereas the restricted-residual simultaneous HC3 multiplier bootstrap remains strictly calibrated and pinpoints the exact drifting predictor and stratum.
+
+\paragraph{Pairing statistical inference with an analyst-specified margin $\delta$ and out-of-sample CV.}
+To defeat large-$N$ over-rejection of negligible slope shifts \citep{lakens2017,wasserstein2019}, Stage~2 reads $p_{\mathrm{boot}}^{(2)}$ jointly with: (i) bounded practical drift $\Delta_{2,j}^{\mathrm{prac}} = \max_g |\hat{\beta}_{j,g} - \hat{\beta}_{j,\mathrm{FE}}| s_{X_j}/s_Y$ relative to an analyst-chosen domain margin $\delta$ (illustrated at $\delta = 0.10$ SD with sensitivity across $\delta \in \{0.05, 0.10, 0.15, 0.20\}$), (ii) pairwise sign stability $\mathrm{SSR}_j = \binom{G}{2}^{-1}\sum_{a<b}\mathbf{1}(\mathrm{sgn}\,\hat{\beta}_{j,a} = \mathrm{sgn}\,\hat{\beta}_{j,b})$, (iii) covariate shift $\mathrm{CSS} = p^{-1}\sum_j \binom{G}{2}^{-1}\sum_{a<b} |\bar{x}_{j,a} - \bar{x}_{j,b}|/s_{X_j}$, and (iv) strictly out-of-sample repeated stratified $K$-fold CV RMSE across M1, M2, M4, and M5 (Figure~\ref{fig:flowchart}).
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  box/.style={rectangle, rounded corners=3pt, draw=black!70, thick, fill=gray!6, align=center, font=\footnotesize, inner sep=5pt},
+  dec/.style={rectangle, rounded corners=3pt, draw=blue!60!black, thick, fill=blue!6, align=center, font=\footnotesize\bfseries, inner sep=5pt},
+  act/.style={rectangle, rounded corners=3pt, draw=teal!60!black, thick, fill=teal!7, text width=3.45cm, align=center, font=\scriptsize, inner sep=5pt},
+  warn/.style={rectangle, rounded corners=3pt, draw=orange!75!black, thick, fill=orange!8, text width=3.45cm, align=center, font=\scriptsize, inner sep=5pt},
+  arrow/.style={-{Stealth[length=2.2mm]}, thick, draw=black!75}
+]
+  \node[box, text width=14.4cm] (start) at (0, 0) {\textbf{Input:} Regression formula $Y \sim X$, observed group $g \in \{1,\dots,G\}$, equivalence margin $\delta$, level $\alpha$.\\Fit M1 (Pooled), M2 (Group FE / spline), M3/M4 (Interaction / Separate), and M5 (\texttt{lme4}, $G \ge 4$). Check $n_g \ge 50$ and FWL weights $\mathbf{W}_g^{\mathrm{FE}}$.};
+
+  \node[dec, text width=8.2cm] (s1) at (0, -1.75) {Stage 1 (Intercept Confounding):\\$p_{\mathrm{boot}}^{(1)} < \alpha$ AND ($\max_j \Delta_{1,j}^{\mathrm{prac}} \ge \delta$ or M1 $\to$ M2 sign flip)?};
+
+  \node[dec, text width=6.4cm] (s2a) at (-4.1, -3.65) {Stage 2 (Pure Slope Drift):\\$p_{\mathrm{boot}}^{(2)} < \alpha$ AND ($\Delta_2^{\mathrm{prac}} \ge \delta$ or $\mathrm{SSR} < 1$)?};
+  \node[dec, text width=6.4cm] (s2b) at (4.1, -3.65) {Stage 2 (Pure Slope Drift):\\$p_{\mathrm{boot}}^{(2)} < \alpha$ AND ($\Delta_2^{\mathrm{prac}} \ge \delta$ or $\mathrm{SSR} < 1$)?};
+
+  \node[act, anchor=north]  (r1) at (-6.15, -4.95) {\textbf{Regime 1: Safe to Pool}\\Report M1 Pooled OLS.\\(If $p_{\mathrm{boot}}^{(2)} < \alpha$ only, Regime~1b: statistically nonzero, practically negligible within $\delta$.)};
+  \node[warn, anchor=north] (r3) at (-2.05, -4.95) {\textbf{Regime 3: Pure Slope Drift}\\M1/M2 misrepresent strata.\\Prefer M5 partial pooling ($G \ge 5$) or targeted M3 interactions; verify CV RMSE.};
+  \node[act, anchor=north]  (r2) at (2.05, -4.95) {\textbf{Regime 2: Simpson's Paradox}\\Stage~1 bias only; slopes stable.\\Report M2 Group Fixed Effects; avoid unnecessary interactions.};
+  \node[warn, anchor=north] (r4) at (6.15, -4.95) {\textbf{Regime 4: Combined Shift + Drift}\\Check nonlinear main effects first (e.g., splines for S5), then fit M5 or interactions; audit $\mathbf{W}_g^{\mathrm{FE}}$.};
+
+  \draw[arrow] (start.south) -- (s1.north);
+  \draw[arrow] (s1.west) -| node[pos=0.12, above, font=\scriptsize\bfseries] {No} (s2a.north);
+  \draw[arrow] (s1.east) -| node[pos=0.12, above, font=\scriptsize\bfseries] {Yes} (s2b.north);
+
+  \draw[arrow] (s2a.south) -- ++(0,-0.32) -| node[pos=0.25, above, font=\scriptsize\bfseries] {No} (r1.north);
+  \draw[arrow] (s2a.south) -- ++(0,-0.32) -| node[pos=0.25, above, font=\scriptsize\bfseries] {Yes} (r3.north);
+  \draw[arrow] (s2b.south) -- ++(0,-0.32) -| node[pos=0.25, above, font=\scriptsize\bfseries] {No} (r2.north);
+  \draw[arrow] (s2b.south) -- ++(0,-0.32) -| node[pos=0.25, above, font=\scriptsize\bfseries] {Yes} (r4.north);
+\end{tikzpicture}%
+}
+\caption{Symmetric two-stage diagnostic workflow implemented in \texttt{pooling\_audit()} (\texttt{v4/R/diagnostics.R}). Both Stage~1 (intercept confounding) and Stage~2 (pure slope divergence) pair HC3 simultaneous Rademacher multiplier-bootstrap inference ($p_{\mathrm{boot}}^{(1)}, p_{\mathrm{boot}}^{(2)}$) with an analyst-chosen domain equivalence margin $\delta$ and stratified cross-validation.}
+\label{fig:flowchart}
+\end{figure}

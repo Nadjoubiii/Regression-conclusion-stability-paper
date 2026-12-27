@@ -1,0 +1,32 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{parskip}
+\pagestyle{empty}
+
+\begin{document}
+
+\hfill December 27, 2026
+
+\vspace{1em}
+Editor-in-Chief\\
+\emph{The American Statistician}\\
+Statistical Practice Section
+
+\vspace{1em}
+Dear Editor,
+
+I am pleased to submit the manuscript ``Auditing Pooled Regression Coefficients Across Subpopulations: A Symmetric Two-Stage Diagnostic and Partial-Pooling Workflow'' for consideration in the Statistical Practice section of \emph{The American Statistician}.
+
+Applied analysts routinely report a single pooled ordinary least squares (OLS) slope across observed demographic, clinical, or ecological subgroups. Even when fixed-effects, interaction, and mixed-effects models are available, routine practice still faces four persistent pitfalls: single-stage audits conflate intercept confounding (Simpson's paradox) with slope heterogeneity, classical $F$-tests break down under heteroscedasticity and large-$N$ trivial shifts, standard HC3 robust Wald tests inflate severely when the number of interaction restrictions $(G-1)p$ is moderate or large while diluting power on sparse rogue strata, and naive stratification overfits small or collinear subgroups.
+
+This paper introduces a symmetric two-stage diagnostic workflow that decomposes subgroup departures into Stage~1 intercept confounding ($\hat{\beta}_{\mathrm{FE}} - \hat{\beta}_{\mathrm{pool}}$) and Stage~2 pure within-group slope divergence ($\hat{\beta}_g - \hat{\beta}_{\mathrm{FE}}$). Both stages pair an HC3 Rademacher multiplier bootstrap (yielding correlation-aware simultaneous critical values and adjusted $p$-values across all groups and predictors) with an analyst-chosen domain equivalence margin $\delta$, exact Frisch-Waugh-Lovell (FWL) within-group slope weights, and strictly out-of-sample cross-validation across a five-model ladder. An intensive cloud simulation study totaling 1,248,000 simulated datasets (2,000 replications per cell across ten mechanisms including pure Simpson's paradox, sparse rogue strata, and heavy-tailed skewed non-Gaussian heteroscedastic errors; $p \in \{2, 5, 10\}$; $\rho \in \{0.2, 0.7\}$; and 1,000-replication disaggregated \texttt{lme4} benchmarks across $G \in \{3, 15, 40\}$ with verified Monte Carlo standard errors and cross-run consistency $r > 0.999$) validates the workflow. Four contrasting public case studies audited with 5,000 bootstrap draws, $50 \times 5$ repeated stratified CV, and $\delta$-sensitivity grids demonstrate every regime using clean, modular R code (\texttt{v4/R/diagnostics.R}).
+
+The manuscript is original, has not been published elsewhere, and is not under consideration by another journal. Author-identified and anonymized copies of both the manuscript and Supplementary Material are included, and all code and simulation outputs are publicly archived for full reproducibility. The author declares no competing interests and received no external funding. Generative AI assistance in programming and editing is disclosed in the manuscript; the author directed the methodology, verified all derivations and outputs, and accepts full responsibility for all claims.
+
+\vspace{1.2em}
+\hfill Sincerely,\\
+\hfill Nadjib Tebbal\\
+\hfill American University of Beirut, Beirut, Lebanon\\
+\hfill ORCID: 0009-0001-0462-1766
+
+\end{document}
