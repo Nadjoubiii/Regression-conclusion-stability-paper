@@ -108,7 +108,7 @@ p2b <- ggplot(stress_long, aes(x = factor(p), y = rate, colour = method, group =
   pub_theme
 
 fig2 <- (p2a / p2b) + plot_layout(guides = "collect") & theme(legend.position = "bottom")
-ggsave(file.path(fig_dir, "v4_fig2_inference_comparison.png"), fig2, width = 10.5, height = 7.4, dpi = 320, bg = "white")
+ggsave(file.path(fig_dir, "v4_fig2_inference_comparison.png"), fig2, width = 10.5, height = 6.5, dpi = 320, bg = "white")
 
 # ==============================================================================
 # MAIN FIGURE 3: Disaggregated Mixed-Model Benchmark by G, p, rho & Paired Win Rates
@@ -140,9 +140,10 @@ p3a <- ggplot(m_long, aes(x = factor(G), y = rmse, colour = model, group = model
   ) +
   pub_theme
 
-# Panel B: Paired Win Rate P(RMSE_M5 < RMSE_M4) across p in {2, 5, 10}, G=15, N=3000
+# Panel B: % OOS RMSE reduction of M5 over M4 (G=15, N=3,000, balanced; all win rates >= 99%)
 win_sub <- mixed_all[mixed_all$G == 15 & mixed_all$total_n == 3000 & mixed_all$pattern == "balanced" &
                        mixed_all$scenario_id %in% c("S1", "S3", "S5", "S7", "S8", "S9"), ]
+win_sub$rmse_gain_pct <- 100.0 * (win_sub$mean_rmse_m4 - win_sub$mean_rmse_m5) / win_sub$mean_rmse_m4
 win_sub$dim_lab <- factor(
   ifelse(win_sub$p == 2, "p = 2 (rho=0.2)",
          ifelse(win_sub$p == 5 & win_sub$rho == 0.2, "p = 5 (rho=0.2)",
@@ -151,14 +152,14 @@ win_sub$dim_lab <- factor(
 )
 win_sub$sc_lab <- factor(win_sub$scenario_id, levels = c("S1", "S8", "S7", "S3", "S5", "S9"))
 
-p3b <- ggplot(win_sub, aes(x = sc_lab, y = m5_beats_m4_rate * 100, fill = dim_lab)) +
+p3b <- ggplot(win_sub, aes(x = sc_lab, y = rmse_gain_pct, fill = dim_lab)) +
   geom_col(position = position_dodge(width = 0.78), width = 0.72) +
-  geom_hline(yintercept = 50, linetype = "dashed", colour = "grey35") +
   scale_fill_manual(values = c("#1F78B4", "#33A02C", "#FF7F00", "#6A3D9A")) +
-  scale_y_continuous(limits = c(0, 105), breaks = seq(0, 100, 25)) +
+  scale_y_continuous(limits = c(0, max(win_sub$rmse_gain_pct) * 1.15)) +
   labs(
-    title = "(B) Paired Win Rate: M5 Beats M4 (G = 15, N = 3,000)",
-    x = "Scenario", y = "Win rate (%)"
+    title = "(B) OOS RMSE Reduction: M5 vs. M4 (G = 15, N = 3,000)",
+    subtitle = "Matched N = 3,000 balanced; M5 paired win rate >= 99.1% in every bar",
+    x = "Scenario", y = "RMSE reduction (%)"
   ) +
   pub_theme
 
@@ -185,8 +186,8 @@ p3c <- ggplot(sd_sub, aes(x = factor(G), y = mean_re_sd_x1, colour = dim_lab, gr
   pub_theme
 
 fig3 <- (p3a / (p3b + p3c + plot_layout(widths = c(1.25, 1.0)))) +
-  plot_layout(heights = c(1.05, 1.0))
-ggsave(file.path(fig_dir, "v4_fig3_mixed_by_G_and_p.png"), fig3, width = 11.2, height = 7.4, dpi = 320, bg = "white")
+  plot_layout(heights = c(1.02, 1.0))
+ggsave(file.path(fig_dir, "v4_fig3_mixed_by_G_and_p.png"), fig3, width = 11.2, height = 6.5, dpi = 320, bg = "white")
 
 # ==============================================================================
 # MAIN FIGURE 4: Palmer Penguins (Case 2) + NHANES Adults 20+ (Case 3)
@@ -365,10 +366,10 @@ ps2b <- ggplot(j_v3v4, aes(x = boot_reject_rate, y = boot_unres_rate)) +
   geom_abline(slope = 1, intercept = 0, linetype = "dashed", colour = "grey40") +
   geom_point(alpha = 0.65, colour = "#1B7837", size = 1.8) +
   labs(
-    title = "(B) Cross-Run Consistency (v3 mc=500 vs v4 mc=2,000)",
+    title = "(B) Independent Cross-Run Consistency (500 vs. 2,000 Reps)",
     subtitle = sprintf("Matched %d shared cells with independent RNG seeds (r = %.5f)", nrow(j_v3v4), r_val),
-    x = "v3 Unrestricted HC3 Boot Rate (R = 500, seed 2027)",
-    y = "v4 Unrestricted HC3 Boot Rate (R = 2,000, seed 2028)"
+    x = "Independent 500-Rep Pilot Rate (seed 2027)",
+    y = "Primary 2,000-Rep Study Rate (seed 2028)"
   ) +
   pub_theme
 

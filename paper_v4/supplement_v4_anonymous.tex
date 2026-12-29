@@ -75,7 +75,7 @@ verified to machine precision ($< 10^{-13}$) in \texttt{v4/scripts/00\_test\_v4\
 
 \section{Exact FWL Weights and Monte Carlo Convergence Verification}\label{sec:s2-figs}
 
-Figure~\ref{fig:s-fwl} contrasts exact FWL within-group weights (M2) against naive pooled OLS weights (M1) in Palmer penguins and adult NHANES. Figure~\ref{fig:s-conv} documents sequential Monte Carlo convergence across all 480 Suite~1 cells ($R = 500 \to 1{,}000 \to 2{,}000$, median shift $0.0020$) and independent cross-run replication consistency across 320 matched cells between v3 ($R = 500$, seed 2027) and v4 ($R = 2{,}000$, seed 2028; $r = 0.99931$, and $r = 0.99992$ on 78 matched balanced mixed cells).
+Figure~\ref{fig:s-fwl} contrasts exact FWL within-group weights (M2) against naive pooled OLS weights (M1) in Palmer penguins and adult NHANES. Figure~\ref{fig:s-conv} documents sequential Monte Carlo convergence across all 480 Suite~1 cells ($R = 500 \to 1{,}000 \to 2{,}000$, median shift $0.0020$) and independent cross-run replication consistency across 320 matched cells between an independent 500-replication pilot (seed 2027) and the primary 2,000-replication study (seed 2028; $r = 0.99931$, and $r = 0.99992$ on 78 matched balanced mixed cells).
 
 \begin{figure}[htbp]
   \centering
@@ -154,6 +154,29 @@ S6: Tiny het. & 0.212 & 0.183 & 0.038 & 0.016 & 0.009 \\
 S3: Slope het.& 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
 S5: Nonlinear & 0.983 & 0.983 & 0.983 & 0.983 & 0.983 \\
 S9: Rogue     & 1.000 & 1.000 & 1.000 & 1.000 & 0.999 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Multi-$N$ and fresh per-replicate Dirichlet-random allocation mixed-model averages ($G = 15$, 1,000 reps/cell; $p = 2$ averages $N \in \{300, 3{,}000, 30{,}000\}$; $p = 5$ averages $N \in \{300, 3{,}000\}$), complementing the matched-$N$ main Table~3.}
+\label{tab:s-v4-mixed-multiN}
+\begin{tabular}{lcrrrrrrr}
+\toprule
+Scenario & $(p, \rho)$ & M1 Pool & M2 FE & M4 Sep. & $F$-Pre & M5 Mixed & $\widehat{\mathrm{SD}}(u_{1g})$ & M5$>$M4 \\
+\midrule
+S1: Null      & (2, 0.2) & \textbf{1.001} & 1.014 & 1.065 & 1.018 & 1.003 & 0.039 & 97.9\% \\
+S1: Null      & (5, 0.2) & \textbf{1.005} & 1.022 & 1.217 & 1.035 & 1.008 & 0.032 & 100.0\% \\
+S8: Simpson   & (2, 0.2) & 1.498 & \textbf{1.014} & 1.064 & 1.018 & 1.016 & 0.043 & 96.6\% \\
+S7: Heterosc. & (2, 0.2) & \textbf{1.251} & 1.271 & 1.353 & 1.335 & 1.264 & 0.089 & 97.4\% \\
+S3: Slope het.& (2, 0.2) & 1.033 & 1.047 & 1.064 & 1.052 & \textbf{1.010} & 0.253 & 96.3\% \\
+S3: Slope het.& (5, 0.2) & 1.037 & 1.055 & 1.220 & 1.121 & \textbf{1.022} & 0.233 & 100.0\% \\
+S3: Slope het.& (5, 0.7) & 1.022 & 1.039 & 1.215 & 1.087 & \textbf{1.017} & 0.164 & 100.0\% \\
+S5: Nonlinear & (5, 0.7) & 1.224 & 1.245 & 1.438 & 1.352 & \textbf{1.213} & 0.296 & 100.0\% \\
+S9: Rogue     & (5, 0.7) & 1.012 & 1.030 & 1.218 & 1.062 & \textbf{1.012} & 0.090 & 100.0\% \\
 \bottomrule
 \end{tabular}
 \end{table}

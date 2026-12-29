@@ -33,8 +33,8 @@ At $R = 2{,}000$ replications per cell, median MCSEs are $0.0046$ for restricted
 Tables~\ref{tab:v4-p2}--\ref{tab:v4-highp} and Figure~\ref{fig:v4-inf} present the 2,000-replication findings. Five lessons emerge:
 
 \begin{enumerate}[leftmargin=*, itemsep=2pt]
-  \item \textbf{Stage~1 HC3 bootstrap cleanly isolates Simpson's paradox (S8).} Across all common-intercept nulls (S1, S2, S7, S9, S10), Stage~1 HC3 bootstrap maintains nominal calibration ($0.049$--$0.054$), while achieving $1.000$ power on S8 ($\Delta_1^{\mathrm{prac}} = 0.802$ SD, $59.6\%$ pooled sign reversals, $\mathrm{TPG}_{\mathrm{M1}}^{\mathrm{oos}} = +0.624$). After M2 removes group intercepts, Stage~2 restricted wild bootstrap holds $0.049$ and $\mathrm{TPG}_{\mathrm{M2}}^{\mathrm{oos}} = -0.0031$.
-  \item \textbf{Restricted (M2) wild HC3 bootstrap strictly dominates both classical $F$ and HC3 Wald as $(G-1)p$ grows.} At $G = 15, N = 3{,}000$ under strong imbalance (Table~\ref{tab:v4-highp}, Figure~\ref{fig:v4-inf}B), moving from $p = 2$ to $p = 10$ (140 interaction restrictions) causes the classical $F$-test to explode to $97.5\%$ on S7 and $95.0\%$ on S10. Crucially, the \textbf{standard HC3 robust Wald test} also suffers severe finite-sample inflation, reaching $20.5\%$ even under the Gaussian homoscedastic null S1, $21.3\%$ on S7, and $10.5\%$ on S10! Unrestricted M4 HC3 bootstrap trims this inflation roughly in half ($7.3\%$--$11.2\%$), while \textbf{restricted M2 wild HC3 bootstrap} stays strictly calibrated between $0.041$ and $0.052$ ($\mathrm{MCSE} \le 0.005$) across every single Gaussian, heteroscedastic, heavy-tailed skewed, and collinear null cell (and remains safely $\le 0.040$ even at tiny $N = 300$; Table~S1).
+  \item \textbf{Stage~1 HC3 bootstrap isolates Simpson's paradox (S8) and pooling distortion (S4--S5).} Across all nulls where $\beta_{\mathrm{FE}} = \beta_{\mathrm{pool}}$ (S1, S2, S7, S9, S10), Stage~1 HC3 bootstrap maintains nominal calibration ($0.049$--$0.054$), while achieving $1.000$ power on S8 ($\Delta_1^{\mathrm{prac}} = 0.802$ SD, $59.6\%$ pooled sign reversals, $\mathrm{TPG}_{\mathrm{M1}}^{\mathrm{oos}} = +0.624$). After M2 removes group intercepts, Stage~2 restricted wild bootstrap holds $0.049$ and $\mathrm{TPG}_{\mathrm{M2}}^{\mathrm{oos}} = -0.0031$. Notably, Stage~1 also rejects at $0.116$ (S4) and $0.379$ (S5) despite identical intercepts because covariate shifts interacting with slope heterogeneity or quadratic nonlinearity genuinely shift $\beta_{\mathrm{pool}}$ away from $\beta_{\mathrm{FE}}$, though the practical shift remains small ($0.005$--$0.008$ SD).
+  \item \textbf{Restricted (M2) wild HC3 bootstrap strictly dominates both classical $F$ and HC3 Wald as $(G-1)p$ grows.} At $G = 15, N = 3{,}000$ under strong imbalance (Table~\ref{tab:v4-highp}, Figure~\ref{fig:v4-inf}B), moving from $p = 2$ to $p = 10$ (140 interaction restrictions) causes the classical $F$-test to explode to $97.5\%$ on S7 and $95.0\%$ on S10. Crucially, the \textbf{standard HC3 robust Wald test} also suffers severe finite-sample inflation, reaching $20.5\%$ even under the Gaussian homoscedastic null S1, $21.3\%$ on S7, and $10.5\%$ on S10; finite-sample $F_{(G-1)p, N-G(p+1)}$ calibration barely alters this inflation ($20.0\%$ on S1 and $21.5\%$ on S7 in an auxiliary check) because the distortion stems from noisy subgroup covariance inversions $\hat{\mathbf{V}}_g^{-1}$. Unrestricted M4 HC3 bootstrap trims inflation roughly in half ($7.3\%$--$11.2\%$), while \textbf{restricted M2 wild HC3 bootstrap} stays strictly calibrated between $0.041$ and $0.052$ ($\mathrm{MCSE} \le 0.005$) across every single Gaussian, heteroscedastic, heavy-tailed skewed, and collinear null cell (and remains safely $\le 0.040$ even at tiny $N = 300$; Table~S1).
   \item \textbf{Max-type bootstrap beats omnibus tests by $+11$ to $+22$ points on sparse rogue strata (S9).} When heterogeneity is concentrated in a single rogue group out of $G = 15$ ($p = 10, \rho = 0.2, N = 3{,}000$), classical $F$ power drops to $76.0\%$ (balanced) and $77.7\%$ (strong), and even the size-inflated HC3 Wald test achieves only $83.8\%$--$87.5\%$. By contrast, restricted wild HC3 bootstrap achieves \textbf{98.2\%--98.6\%} power (and unrestricted achieves $99.3\%$--$99.4\%$) while pinpointing the exact rogue predictor and group.
   \item \textbf{Honest collinearity boundary condition ($\rho = 0.7$).} Under strong equicorrelation ($\rho = 0.7$) at $p = 10, G = 15$, variance inflation on marginal coordinates lowers coordinate-wise $T_{\max}$ power on dense S3 ($0.525$ restricted, $0.675$ unrestricted) relative to quadratic-form omnibus tests ($0.964$ $F$, $0.979$ HC3 Wald), highlighting why reporting both the simultaneous bootstrap and omnibus diagnostics together is most informative under severe collinearity.
   \item \textbf{Pairing $p_{\mathrm{boot}}^{(2)}$ with margin $\delta$ defeats the large-$N$ trap (S6).} In Scenario~S6 ($p = 2$), statistical rejection reaches $87.7\%$ ($F$), $87.9\%$ (HC3 Wald), and $80.7\%$ (restricted bootstrap) at $N = 30{,}000$, yet Stage~2 practical drift is only $0.045$ SD ($\mathrm{TPG}_{\mathrm{M2}}^{\mathrm{oos}} = +0.0004$), cutting the Regime~3 alarm rate to just $1.1\%$ at $\delta = 0.10$ ($0.1\%$ at $\delta = 0.15$; Tables~S2--S3).
@@ -106,39 +106,39 @@ S3: Collinear  & 10 & 0.7 / Strong   & 0.964 & 0.979 & 0.675 & 0.525 & 0.0112 \\
 
 \subsection{Disaggregated 1,000-Rep Mixed-Model Benchmark Across $G$, $p$, and $\rho$}
 
-Table~\ref{tab:v4-mixed} and Figure~\ref{fig:v4-mixed} report the 1,000-replication mixed-model benchmark with fresh per-replicate Dirichlet allocations, paired M5 win rates, and complete \texttt{lme4} slope-SD recovery across $p \in \{2, 5, 10\}$ and $\rho \in \{0.2, 0.7\}$.
+Table~\ref{tab:v4-mixed} compares all five modeling strategies on an exact apples-to-apples basis at matched sample size $N = 3{,}000$ (balanced) across $p \in \{2, 5, 10\}$, $\rho \in \{0.2, 0.7\}$, and $G \in \{3, 15, 40\}$ (1,000 replications per cell), while Figure~\ref{fig:v4-mixed}A and Supplementary Table~S4 report the multi-$N$ ($N \in \{300, 3{,}000, 30{,}000\}$) and fresh per-replicate Dirichlet-random allocation averages.
 
 \begin{table}[htbp]
 \centering
 \footnotesize
-\setlength{\tabcolsep}{2.9pt}
-\caption{Five-strategy out-of-sample RMSE, \texttt{lme4} $x_1$ slope-SD recovery, and paired M5 win rate over M4 disaggregated by $G$, $p$, and $\rho$ (1,000 replications per cell, fresh per-replicate random allocations; median RMSE MCSE $= 0.00058$). Best RMSE per row in bold.}
+\setlength{\tabcolsep}{2.8pt}
+\caption{Matched-$N$ ($N = 3{,}000$, balanced) out-of-sample RMSE, \texttt{lme4} $x_1$ slope-SD recovery, and paired M5 win rate over M4 across $G$, $p \in \{2, 5, 10\}$, and $\rho \in \{0.2, 0.7\}$ (1,000 reps/cell; median RMSE MCSE $= 0.00058$; small-$N$ and random-allocation averages appear in Figure~\ref{fig:v4-mixed}A and Table~S4). Best RMSE per row in bold.}
 \label{tab:v4-mixed}
 \begin{tabular}{lcrrrrrrrrr}
 \toprule
 Scenario & $(p,\rho)$ & $G$ & M1 Pool & M2 FE & M4 Sep. & $F$-Pre & M5 Mixed & $\widehat{\mathrm{SD}}(u_{1g})$ & True SD & M5$>$M4 \\
 \midrule
-S1: Null     & (2, 0.2) & 3  & \textbf{1.001} & 1.004 & 1.014 & 1.005 & 1.004 & 0.031 & 0.000 & 79.2\% \\
-S1: Null     & (2, 0.2) & 40 & \textbf{1.001} & 1.027 & 1.146 & 1.035 & 1.003 & 0.050 & 0.000 & 100.0\% \\
-S8: Simpson  & (2, 0.2) & 3  & 1.669 & \textbf{1.004} & 1.013 & 1.006 & 1.007 & 0.038 & 0.000 & 69.6\% \\
-S8: Simpson  & (2, 0.2) & 15 & 1.498 & \textbf{1.014} & 1.064 & 1.018 & 1.016 & 0.043 & 0.000 & 96.6\% \\
-S8: Simpson  & (2, 0.2) & 40 & 1.474 & \textbf{1.028} & 1.147 & 1.034 & 1.030 & 0.051 & 0.000 & 99.9\% \\
-S7: Heterosc.& (2, 0.2) & 15 & \textbf{1.251} & 1.271 & 1.353 & 1.335 & 1.264 & 0.089 & 0.000 & 97.4\% \\
-S7: Heterosc.& (2, 0.2) & 40 & \textbf{1.251} & 1.288 & 1.457 & 1.395 & 1.259 & 0.089 & 0.000 & 100.0\% \\
+S1: Null     & (2, 0.2) & 15 & \textbf{0.999} & 1.002 & 1.006 & 1.002 & 1.000 & 0.027 & 0.000 & 99.9\% \\
+S1: Null     & (10, 0.2)& 15 & \textbf{1.001} & 1.003 & 1.028 & 1.005 & 1.002 & 0.015 & 0.000 & 100.0\% \\
+S8: Simpson  & (2, 0.2) & 3  & 1.615 & \textbf{1.000} & 1.001 & 1.000 & 1.001 & 0.021 & 0.000 & 62.7\% \\
+S8: Simpson  & (2, 0.2) & 15 & 1.489 & \textbf{1.002} & 1.007 & 1.002 & 1.003 & 0.028 & 0.000 & 99.6\% \\
+S8: Simpson  & (10, 0.2)& 15 & 1.472 & \textbf{1.003} & 1.027 & 1.004 & 1.004 & 0.015 & 0.000 & 100.0\% \\
+S7: Heterosc.& (2, 0.2) & 15 & \textbf{1.249} & 1.251 & 1.257 & 1.252 & \textbf{1.249} & 0.040 & 0.000 & 99.9\% \\
+S7: Heterosc.& (10, 0.2)& 15 & \textbf{1.251} & 1.254 & 1.284 & 1.257 & 1.253 & 0.020 & 0.000 & 100.0\% \\
 \midrule
-S3: Slope het.& (2, 0.2) & 3  & 1.061 & 1.064 & 1.013 & 1.013 & \textbf{1.006} & 0.397 & 0.400 & 70.8\% \\
-S3: Slope het.& (2, 0.2) & 15 & 1.033 & 1.047 & 1.064 & 1.052 & \textbf{1.010} & 0.253 & 0.256 & 96.3\% \\
-S3: Slope het.& (2, 0.2) & 40 & 1.030 & 1.057 & 1.145 & 1.078 & \textbf{1.013} & 0.238 & 0.240 & 99.9\% \\
-S3: Slope het.& (5, 0.2) & 15 & 1.037 & 1.055 & 1.220 & 1.121 & \textbf{1.022} & 0.233 & 0.256 & 100.0\% \\
-S3: Slope het.& (5, 0.7) & 15 & 1.022 & 1.039 & 1.215 & 1.087 & \textbf{1.017} & 0.164 & 0.256 & 100.0\% \\
+S3: Slope het.& (2, 0.2) & 3  & 1.054 & 1.054 & 1.001 & 1.001 & \textbf{1.001} & 0.399 & 0.400 & 65.2\% \\
+S3: Slope het.& (2, 0.2) & 15 & 1.030 & 1.033 & 1.006 & 1.006 & \textbf{1.002} & 0.254 & 0.256 & 99.7\% \\
+S3: Slope het.& (2, 0.2) & 40 & 1.028 & 1.035 & 1.020 & 1.020 & \textbf{1.006} & 0.240 & 0.240 & 100.0\% \\
+S3: Slope het.& (5, 0.2) & 15 & 1.031 & 1.034 & 1.014 & 1.014 & \textbf{1.005} & 0.248 & 0.256 & 100.0\% \\
+S3: Slope het.& (5, 0.7) & 15 & 1.017 & 1.019 & 1.014 & 1.014 & \textbf{1.005} & 0.203 & 0.256 & 99.8\% \\
 S3: Slope het.& (10, 0.2)& 15 & 1.032 & 1.035 & 1.028 & 1.028 & \textbf{1.006} & 0.249 & 0.256 & 100.0\% \\
 \midrule
-S5: Nonlinear & (2, 0.2) & 15 & 1.220 & 1.235 & 1.268 & 1.259 & \textbf{1.203} & 0.313 & 0.288 & 94.2\% \\
-S5: Nonlinear & (5, 0.7) & 15 & 1.224 & 1.245 & 1.438 & 1.352 & \textbf{1.213} & 0.296 & 0.288 & 100.0\% \\
+S5: Nonlinear & (2, 0.2) & 15 & 1.217 & 1.220 & 1.197 & 1.197 & \textbf{1.192} & 0.290 & 0.288 & 99.1\% \\
+S5: Nonlinear & (5, 0.7) & 15 & 1.218 & 1.220 & 1.205 & 1.205 & \textbf{1.192} & 0.284 & 0.288 & 100.0\% \\
 S5: Nonlinear & (10, 0.2)& 15 & 1.218 & 1.220 & 1.220 & 1.220 & \textbf{1.193} & 0.290 & 0.288 & 100.0\% \\
 \midrule
-S9: Rogue     & (2, 0.2) & 15 & 1.008 & 1.022 & 1.066 & 1.030 & \textbf{1.006} & 0.125 & 0.129 & 95.7\% \\
-S9: Rogue     & (5, 0.7) & 15 & 1.012 & 1.030 & 1.218 & 1.062 & \textbf{1.012} & 0.090 & 0.129 & 100.0\% \\
+S9: Rogue     & (2, 0.2) & 15 & 1.007 & 1.009 & 1.006 & 1.006 & \textbf{1.002} & 0.128 & 0.129 & 99.4\% \\
+S9: Rogue     & (5, 0.7) & 15 & 1.007 & 1.009 & 1.014 & 1.014 & \textbf{1.002} & 0.119 & 0.129 & 100.0\% \\
 S9: Rogue     & (10, 0.2)& 15 & 1.009 & 1.011 & 1.028 & 1.025 & \textbf{1.004} & 0.127 & 0.129 & 100.0\% \\
 \bottomrule
 \end{tabular}
@@ -146,15 +146,15 @@ S9: Rogue     & (10, 0.2)& 15 & 1.009 & 1.011 & 1.028 & 1.025 & \textbf{1.004} &
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.99\textwidth]{../v4/results/figures/v4_fig3_mixed_by_G_and_p.png}
-  \caption{(A)~Out-of-sample RMSE disaggregated by $G \in \{3, 15, 40\}$ ($p = 2$, 1,000 reps). (B)~Paired win rate: percentage of replicates where M5 partial pooling beats M4 separate OLS at $G = 15, N = 3{,}000$ across $p \in \{2, 5, 10\}$ and $\rho \in \{0.2, 0.7\}$. (C)~S3 random-slope SD recovery on $x_1$ (black crosses: true sample SD across groups).}
+  \includegraphics[width=0.98\textwidth]{../v4/results/figures/v4_fig3_mixed_by_G_and_p.png}
+  \caption{(A)~Out-of-sample RMSE disaggregated by $G \in \{3, 15, 40\}$ ($p = 2$, 1,000 reps averaged across $N$ and balanced/Dirichlet-random allocations). (B)~Percentage OOS RMSE reduction of M5 partial pooling over M4 separate OLS at matched $N = 3{,}000, G = 15$ (balanced); M5 paired win rate is $\ge 99.1\%$ in every bar. (C)~S3 random-slope SD recovery on $x_1$ at $N = 3{,}000$ ($G = 40$ evaluated at $p = 2$; black crosses: true sample SD).}
   \label{fig:v4-mixed}
 \end{figure}
 
 Four practical conclusions stand out:
 \begin{itemize}[leftmargin=*, itemsep=2pt]
-  \item \textbf{In Regime~2 (S8 Simpson's paradox), M2 fixed effects win everywhere} ($1.004$--$1.028$ RMSE across $G \in \{3, 15, 40\}$, beating M5 in $68\%$--$89\%$ of replicates while M1 collapses to $1.474$--$1.669$).
-  \item \textbf{In Regimes~3--4 (S3, S5, and even sparse rogue S9), M5 partial pooling dominates as $G$ or $p$ grows.} At $G = 15$ across $p \in \{2, 5, 10\}$ and $\rho \in \{0.2, 0.7\}$, M5 achieves the lowest RMSE in every row and beats M4 separate OLS in \textbf{94.2\%--100.0\%} of replicates (and beats M2 in \textbf{96.9\%--100.0\%} of replicates). Even under heteroscedastic null S7 ($G = 15, 40$), M5 avoids the severe overfitting of M4 and $F$-pre-testing (winning $97.4\%$--$100.0\%$ of replicates against M4).
-  \item \textbf{Slope-SD recovery and collinearity attenuation:} For uncorrelated predictors ($\rho = 0.2$), \texttt{lme4} recovers the true $x_1$ slope SD accurately across all dimensions $p \in \{2, 5, 10\}$ (e.g., S3 $G = 15$: $0.253$, $0.233$, $0.249$ vs.\ true $0.256$; S9 $G = 15$: $0.125$, $0.127$ vs.\ true $0.129$). Under strong collinearity ($\rho = 0.7$, $p = 5$), diagonal (\texttt{||}) random slopes share part of the $x_1$ signal across correlated predictors, slightly attenuating $\widehat{\mathrm{SD}}(u_{1g})$ ($0.164$ vs.\ $0.256$) while still achieving the best out-of-sample RMSE ($1.017$ vs.\ $1.215$ for M4).
-  \item \textbf{Small-$G$ and small-$n_g$ rules of thumb:} When $G = 3$, boundary singularity rates exceed $98\%$ \citep{matuschek2017} and targeted fixed-effects interactions (M3) are cleaner to interpret \citep{oberpriller2022}; likewise, across our retained baseline grid, subgroups with $n_g < 50$ exhibit rapidly rising sign-flip risk under separate OLS and should be flagged before interpreting subgroup slopes standalone.
+  \item \textbf{In Regime~2 (S8 Simpson's paradox), M2 fixed effects win everywhere} ($1.000$--$1.003$ RMSE at $N = 3{,}000$ and $1.004$--$1.028$ averaged across $N$, beating M5 in $68\%$--$89\%$ of replicates while M1 collapses to $1.47$--$1.67$).
+  \item \textbf{In Regimes~3--4 (S3, S5, and sparse rogue S9), M5 partial pooling dominates monotonically as $p$ or $G$ grows.} At matched $N = 3{,}000, G = 15$, M4 separate OLS degrades monotonically with dimension on S3 ($1.006 \to 1.014 \to 1.028$ across $p = 2, 5, 10$), whereas M5 stays near the oracle floor ($1.002 \to 1.005 \to 1.006$, winning \textbf{99.1\%--100.0\%} of replicates against M4 across S3, S5, and S9; gains widen dramatically at $N = 300$, Table~S4).
+  \item \textbf{Slope-SD recovery and collinearity attenuation:} For uncorrelated predictors ($\rho = 0.2$), \texttt{lme4} recovers the true $x_1$ slope SD accurately across all dimensions $p \in \{2, 5, 10\}$ (S3 $G = 15$: $0.254$, $0.248$, $0.249$ vs.\ true $0.256$; S9 $G = 15$: $0.128$, $0.127$ vs.\ true $0.129$). Under strong collinearity ($\rho = 0.7$, $p = 5$), diagonal (\texttt{||}) random slopes share part of the $x_1$ signal across correlated predictors, slightly attenuating $\widehat{\mathrm{SD}}(u_{1g})$ ($0.203$ vs.\ $0.256$) while still achieving the lowest OOS RMSE ($1.005$ vs.\ $1.014$ at $N = 3{,}000$ and $1.017$ vs.\ $1.215$ averaged with $N = 300$).
+  \item \textbf{Small-$G$ and small-$n_g$ rules of thumb:} When $G = 3$, boundary singularity rates exceed $98\%$ \citep{matuschek2017} and targeted fixed-effects interactions (M3) are cleaner to interpret \citep{oberpriller2022}. Likewise, binning all 2,000-rep S1 cells by minimum subgroup size $\min n_g$ shows that spurious separate-OLS sign-flip risk drops steeply from $91.9\%$ ($\min n_g \in [5, 15]$, $\mathrm{TPG}_{\mathrm{M2}} = -0.294$) and $55.9\%$ ($(15, 30]$, $-0.064$) to $11.6\%$ ($(30, 50]$, $-0.020$), $3.6\%$ ($(50, 100]$, $-0.012$), and $1.9\%$ ($>100$, $-0.004$), while HC3 Wald and unrestricted bootstrap inflation vanish once $n_g \ge 50$. We therefore flag any stratum with $n_g < 50$ before interpreting standalone subgroup slopes.
 \end{itemize}

@@ -156,10 +156,11 @@ fit_model_ladder <- function(formula, prepared, fit_mixed = TRUE, diag_random_sl
 #' Exploits block-independence across subgroups: the exact Wald quadratic form
 #' equals sum_g (beta_g - beta_GLS)^T V_g^{-1} (beta_g - beta_GLS) with (G-1)*p df,
 #' matching (C beta)^T (C V C^T)^{-1} (C beta) identically in O(G p^3) time.
-compute_hc3_wald_test <- function(coef_g, psi_subgroup, group_indices) {
+compute_hc3_wald_test <- function(coef_g, psi_subgroup, group_indices, N_total = NULL) {
   G <- nrow(coef_g)
   p <- ncol(coef_g)
   df <- (G - 1L) * p
+  df_den <- if (!is.null(N_total)) max(1L, as.integer(N_total) - G * (p + 1L)) else NA_integer_
 
   P_list <- vector("list", G)
   P_sum <- matrix(0.0, p, p)
@@ -171,7 +172,7 @@ compute_hc3_wald_test <- function(coef_g, psi_subgroup, group_indices) {
     Vg <- crossprod(psi_g)
     Pg <- tryCatch(solve(Vg), error = function(e) NULL)
     if (is.null(Pg)) {
-      return(list(statistic = NA_real_, df = df, p_value = NA_real_))
+      return(list(statistic = NA_real_, df = df, df_den = df_den, p_value = NA_real_, p_value_f = NA_real_))
     }
     P_list[[gi]] <- Pg
     P_sum <- P_sum + Pg
@@ -180,7 +181,7 @@ compute_hc3_wald_test <- function(coef_g, psi_subgroup, group_indices) {
 
   beta_gls <- tryCatch(as.vector(solve(P_sum, Pb_sum)), error = function(e) NULL)
   if (is.null(beta_gls)) {
-    return(list(statistic = NA_real_, df = df, p_value = NA_real_))
+    return(list(statistic = NA_real_, df = df, df_den = df_den, p_value = NA_real_, p_value_f = NA_real_))
   }
 
   stat <- 0.0
@@ -189,10 +190,13 @@ compute_hc3_wald_test <- function(coef_g, psi_subgroup, group_indices) {
     stat <- stat + as.numeric(crossprod(d, P_list[[gi]] %*% d))
   }
   stat <- max(0.0, stat)
+  p_f <- if (is.finite(df_den)) pf(stat / df, df1 = df, df2 = df_den, lower.tail = FALSE) else NA_real_
   list(
     statistic = stat,
     df = df,
-    p_value = pchisq(stat, df = df, lower.tail = FALSE)
+    df_den = df_den,
+    p_value = pchisq(stat, df = df, lower.tail = FALSE),
+    p_value_f = p_f
   )
 }
 
@@ -291,7 +295,7 @@ compute_two_stage_audit <- function(
   }
 
   # Exact HC3 Wald test (using unconstrained M4 HC3 covariance blocks).
-  hc3_wald <- compute_hc3_wald_test(coef_g, psi_sub_unres, group_indices)
+  hc3_wald <- compute_hc3_wald_test(coef_g, psi_sub_unres, group_indices, N_total = N)
 
   # Select Stage 2 residual basis (restricted M2 vs unrestricted M4) for multiplier bootstrap.
   e_s2_hc3 <- if (residual_type == "restricted") e_m2_hc3 else e_m4_hc3
@@ -621,22 +625,25 @@ compute_stratified_cv <- function(formula, prepared, folds = 5L, repeats = 20L,
 }
 
 #' Classify the symmetric two-stage audit outcome using both Stage 1 and Stage 2
-#' simultaneous HC3 bootstrap p-values paired with the analyst's margin `delta`.
+#' simultaneous HC3 bootstrap critical values intersected per predictor with the
+#' analyst's practical equivalence margin `delta`.
 classify_audit_outcome <- function(two_stage, cv_res = NULL, delta = 0.10, alpha = 0.05) {
   preds <- two_stage$predictors
   b1 <- two_stage$stage1_bootstrap
   b2 <- two_stage$bootstrap
 
-  stage1_stat <- is.finite(b1$p_value) && (b1$p_value < alpha)
-  stage1_prac <- any(preds$stage1_prac >= delta | preds$stage1_sign_flip == 1L, na.rm = TRUE)
-  stage1_flag <- stage1_stat && stage1_prac
+  # Per-predictor simultaneous significance (prevents insignificant noise predictors
+  # from triggering practical drift or sign-flip flags).
+  s1_sig_j <- is.finite(b1$p_value) && (b1$p_value < alpha) &
+    (preds$stage1_z_hc3 >= b1$critical_value)
+  stage1_flag <- any(s1_sig_j & (preds$stage1_prac >= delta | preds$stage1_sign_flip == 1L), na.rm = TRUE)
 
   stage2_stat <- is.finite(b2$p_value) && (b2$p_value < alpha)
-  stage2_prac <- any(preds$stage2_prac >= delta | preds$ssr < 1.0, na.rm = TRUE)
-  stage2_flag <- stage2_stat && stage2_prac
+  s2_sig_j <- stage2_stat & (preds$z_stage2_hc3 >= b2$critical_value)
+  stage2_flag <- any(s2_sig_j & (preds$stage2_prac >= delta | preds$ssr < 1.0), na.rm = TRUE)
 
   if (!stage1_flag && !stage2_flag) {
-    if (stage2_stat && !stage2_prac) {
+    if (stage2_stat) {
       return("Regime 1b (Statistically nonzero, practically negligible within delta)")
     }
     return("Regime 1 (Pooling well-supported): M1 pooled OLS adequate")
@@ -654,8 +661,14 @@ classify_audit_outcome <- function(two_stage, cv_res = NULL, delta = 0.10, alpha
 audit_delta_sensitivity <- function(audit, deltas = c(0.05, 0.10, 0.15, 0.20)) {
   ts_proxy <- list(
     predictors = audit$predictors,
-    stage1_bootstrap = list(p_value = audit$summary$stage1_boot_pval),
-    bootstrap = list(p_value = audit$summary$boot_pval)
+    stage1_bootstrap = list(
+      p_value = audit$summary$stage1_boot_pval,
+      critical_value = audit$summary$stage1_boot_crit
+    ),
+    bootstrap = list(
+      p_value = audit$summary$boot_pval,
+      critical_value = audit$summary$boot_crit
+    )
   )
   do.call(rbind, lapply(deltas, function(d) {
     verdict <- classify_audit_outcome(ts_proxy, delta = d, alpha = audit$summary$alpha)
